@@ -7,4 +7,10 @@ reportUncaughtErrors();
 const target = document.getElementById('app');
 if (!target) throw new Error('Missing #app mount point');
 
-mount(App, { target });
+// Admin lives in the hash because the bootstrap redirect to the versioned
+// entry drops the URL path but preserves the fragment.
+if (location.hash === '#admin' || location.hash.startsWith('#admin/')) {
+  void import('./AdminApp.svelte').then((mod) => mount(mod.default, { target }));
+} else {
+  mount(App, { target });
+}

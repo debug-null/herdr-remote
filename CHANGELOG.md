@@ -5,6 +5,22 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A Chinese-first admin interface skeleton opens at `/admin` (served as
+  `/#admin`). It shows live relay status — version, revision, instance,
+  backend, readiness, paired-device count and transport mode — loaded from the
+  new `GET /api/admin/status` endpoint. The admin interface ships as a lazy
+  chunk outside the mobile app's initial payload.
+- `GET /api/admin/status` reports a whitelist of relay facts for local
+  administration. It answers only direct loopback requests: anything arriving
+  with Cloudflare edge headers is refused with 403 even when its source address
+  is 127.0.0.1, because tunnel-forwarded traffic also appears to come from
+  loopback.
+- A lightweight i18n module (`frontend/src/lib/i18n`) with zh-CN as the default
+  locale, English fallback and `{param}` interpolation, ready for incremental
+  translation of management surfaces.
+
 ## [0.28.0] - 2026-11-30
 
 ### Added
