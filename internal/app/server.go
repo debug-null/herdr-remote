@@ -18,6 +18,7 @@ import (
 
 	herdrmobilerelay "github.com/0cv/herdr-mobile-relay"
 	"github.com/0cv/herdr-mobile-relay/internal/activity"
+	"github.com/0cv/herdr-mobile-relay/internal/adminapi"
 	"github.com/0cv/herdr-mobile-relay/internal/agentroots"
 	"github.com/0cv/herdr-mobile-relay/internal/appdeploy"
 	"github.com/0cv/herdr-mobile-relay/internal/audit"
@@ -477,6 +478,9 @@ func (s *Server) Run(ctx context.Context) error {
 	mux.HandleFunc("GET /health", s.handleHealth)
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
 	mux.HandleFunc("GET /readyz", s.handleReadyz)
+	mux.Handle("GET /api/admin/status", adminapi.RequireDirectLocal(http.HandlerFunc(s.handleAdminStatus)))
+	mux.HandleFunc("GET /admin", redirectAdminHash)
+	mux.HandleFunc("GET /admin/", redirectAdminHash)
 	mux.HandleFunc("/ws", s.hub.HandleWebSocket)
 	mux.HandleFunc("/", s.handleRoot)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
