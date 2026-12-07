@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { base64UrlDecode, base64UrlEncode } from './base64url';
 
 /**
@@ -30,8 +31,8 @@ export const RENDEZVOUS_KEY_BYTES = 32;
 export const GATEWAY_NONCE_BYTES = 32;
 
 async function deriveBytes(token: string, info: Uint8Array<ArrayBuffer>, length: number): Promise<Uint8Array<ArrayBuffer>> {
-  if (!token) throw new Error('Gateway connections require a relay key.');
-  if (!crypto.subtle) throw new Error('Gateway connections require Web Crypto support.');
+  if (!token) throw new Error(t('gateway.need_relay_key'));
+  if (!crypto.subtle) throw new Error(t('gateway.need_webcrypto'));
   const material = await crypto.subtle.importKey('raw', encoder.encode(token), 'HKDF', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits(
     { name: 'HKDF', hash: 'SHA-256', salt: HKDF_SALT, info },
@@ -76,7 +77,7 @@ export async function gatewayRendezvous(
   if (relay.gatewayRelayId && relay.rendezvousKey) {
     return { relayId: relay.gatewayRelayId, rendezvousKey: relay.rendezvousKey };
   }
-  throw new Error('Gateway connections require a relay key or an invitation for this computer.');
+  throw new Error(t('gateway.need_key_or_invite'));
 }
 
 /**
@@ -85,9 +86,9 @@ export async function gatewayRendezvous(
  * can verify the result; the gateway forwards it untouched.
  */
 export async function connectProof(rendezvousKey: string, relayId: string, nonce: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  if (nonce.length !== GATEWAY_NONCE_BYTES) throw new Error('Gateway sent an invalid challenge.');
+  if (nonce.length !== GATEWAY_NONCE_BYTES) throw new Error(t('gateway.bad_challenge'));
   const keyBytes = base64UrlDecode(rendezvousKey);
-  if (keyBytes.byteLength !== RENDEZVOUS_KEY_BYTES) throw new Error('The stored gateway rendezvous key is invalid.');
+  if (keyBytes.byteLength !== RENDEZVOUS_KEY_BYTES) throw new Error(t('gateway.bad_rendezvous_key'));
   const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const relayIdBytes = encoder.encode(relayId);
   const message = new Uint8Array(new ArrayBuffer(CONNECT_PROOF_TAG.length + relayIdBytes.length + nonce.length));

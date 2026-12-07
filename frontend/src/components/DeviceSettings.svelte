@@ -232,7 +232,7 @@
           variant="secondary"
           size="sm"
           disabled={actionBusy || !connected || !canInvite}
-          title={canInvite ? 'Invite another device' : 'This computer has no address an invitation could carry'}
+          title={canInvite ? $i18n('device.invite_another') : $i18n('store.no_invite_address')}
           onclick={beginInvite}
         >{$i18n('devices.invite')}</Button>
       {/if}
@@ -353,7 +353,7 @@
   </form>
 </AppDialog>
 
-<AppDialog id={`revoke-device-${relayId}`} bind:open={revokeOpen} title={$i18n('devices.revoke_device')} description={revokeTarget ? `Revoke ${revokeTarget.name}?` : 'Revoke this device?'}>
+<AppDialog id={`revoke-device-${relayId}`} bind:open={revokeOpen} title={$i18n('devices.revoke_device')} description={revokeTarget ? $i18n('device.revoke_named', { name: revokeTarget.name }) : $i18n('device.revoke_this')}>
   <div class="form-stack">
     <p class="warning" role="alert">{$i18n('devices.revoke_effect')}</p>
     <div class="dialog-actions">

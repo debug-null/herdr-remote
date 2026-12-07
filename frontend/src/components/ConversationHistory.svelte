@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { i18n } from '$lib/i18n';
+  import { i18n, t } from '$lib/i18n';
   import { onMount, tick, untrack } from 'svelte';
   import PromptComposer from '$components/PromptComposer.svelte';
   import AgentInteraction from '$components/AgentInteraction.svelte';
@@ -218,8 +218,8 @@
           if (!request.cursor && !request.signal?.aborted) headPage = page;
           return page;
         } catch (failure) {
-          if (failure instanceof CommandError && (failure.message === 'Relay is not connected'
-            || failure.message === 'Could not send command to relay'
+          if (failure instanceof CommandError && (failure.message === t('store.relay_not_connected')
+            || failure.message === t('store.send_failed')
             || (paneConnectionStatus !== 'connected' && failure.data?.dispatched_unknown === true))) {
             throw { error: { code: 'transport_disconnected', message: failure.message, retryable: true } };
           }
@@ -664,9 +664,9 @@
   {/if}
 
   {#if loading && !entries.length}
-    <div class="empty-state" role="status" aria-live="polite">{historyStatusText || 'Loading conversation…'}</div>
+    <div class="empty-state" role="status" aria-live="polite">{historyStatusText || $i18n('history.loading')}</div>
   {:else if !available && !entries.length && authoritative}
-    <div class="empty-state" role="status">{reason || 'Conversation history is unavailable.'}</div>
+    <div class="empty-state" role="status">{reason || $i18n('history.unavailable')}</div>
   {:else}
     {#if sourceChangedNotice}
       <p class="conversation-warning error" role="alert">
@@ -677,7 +677,7 @@
     {#if hasMore && !sourceChangedNotice && preparationPolls < maxPreparationPolls && browseState !== 'preparing'}
       <div class="conversation-older">
         <Button variant="secondary" size="sm" disabled={loadingOlder || preparationPolls >= maxPreparationPolls} onclick={demandOlder}>
-          {loadingOlder ? 'Loading…' : browseState === 'failed' ? 'Retry loading' : 'Load older turns'}
+          {loadingOlder ? $i18n('history.loading_ellipsis') : browseState === 'failed' ? $i18n('history.retry') : $i18n('history.load_older')}
         </Button>
       </div>
     {/if}
@@ -749,7 +749,7 @@
             data-conversation-entry-id={entry.id}
           >
             <header>
-              <strong>{entry.kind === 'notice' ? 'Extension notice' : entry.role === 'user' ? 'You' : agentName}</strong>
+              <strong>{entry.kind === 'notice' ? $i18n('history.extension_notice') : entry.role === 'user' ? $i18n('history.you') : agentName}</strong>
               <span class="conversation-entry-actions">
                 {#if timestamp}<time datetime={entry.timestamp}>{timestamp}</time>{/if}
                 <ConversationMessageActions {entry} {agent} {agentName} />

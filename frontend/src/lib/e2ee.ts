@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { base64UrlDecode, base64UrlEncode, type Base64UrlBytes } from './base64url';
 import {
   isAuthenticationIdentifier,
@@ -97,7 +98,7 @@ export class E2EESession {
   }
 
   private async encryptNext(plaintext: string): Promise<E2EEWireFrame> {
-    if (!Number.isSafeInteger(this.sendSequence)) throw new Error('Encrypted send sequence exhausted.');
+    if (!Number.isSafeInteger(this.sendSequence)) throw new Error(t('e2ee.seq_exhausted'));
     const sequence = this.sendSequence;
     const ciphertext = new Uint8Array(await crypto.subtle.encrypt({
       name: 'AES-GCM',
@@ -120,7 +121,7 @@ export class E2EESession {
       ? decodeBinaryFrame(rawFrame)
       : decodeJsonFrame(rawFrame);
     if (sequence !== this.receiveSequence) {
-      throw new Error('Relay sent an invalid encrypted frame sequence.');
+      throw new Error(t('e2ee.bad_frame_seq'));
     }
     const plaintext = await crypto.subtle.decrypt({
       name: 'AES-GCM',
@@ -159,27 +160,27 @@ function encodeBinaryFrame(sequence: number, ciphertext: Bytes): Bytes {
 }
 
 function decodeBinaryFrame(rawFrame: E2EEWireFrame): ParsedFrame {
-  if (typeof rawFrame === 'string') throw new Error('Relay sent a text frame on a binary transport.');
-  if (rawFrame.length < BINARY_FRAME_HEADER_BYTES) throw new Error('Relay sent a truncated encrypted frame.');
+  if (typeof rawFrame === 'string') throw new Error(t('e2ee.text_on_binary'));
+  if (rawFrame.length < BINARY_FRAME_HEADER_BYTES) throw new Error(t('e2ee.truncated_frame'));
   if (!hasBinaryFrameHeader(rawFrame)) {
-    throw new Error('Relay sent an unsupported encrypted frame.');
+    throw new Error(t('e2ee.unsupported_frame'));
   }
   const sequence = Number(new DataView(rawFrame.buffer, rawFrame.byteOffset).getBigUint64(2, false));
   if (!Number.isSafeInteger(sequence) || sequence < 0) {
-    throw new Error('Relay sent an invalid encrypted frame sequence.');
+    throw new Error(t('e2ee.bad_frame_seq'));
   }
   return { sequence, ciphertext: rawFrame.slice(BINARY_FRAME_HEADER_BYTES) as Bytes };
 }
 
 function decodeJsonFrame(rawFrame: E2EEWireFrame): ParsedFrame {
-  if (typeof rawFrame !== 'string') throw new Error('Relay sent a binary frame on a text transport.');
+  if (typeof rawFrame !== 'string') throw new Error(t('e2ee.binary_on_text'));
   const frame = asRecord(JSON.parse(rawFrame));
   if (frame.type !== 'e2ee' || frame.version !== E2EE_VERSION) {
-    throw new Error('Relay sent an unsupported encrypted frame.');
+    throw new Error(t('e2ee.unsupported_frame'));
   }
   const sequence = Number(frame.sequence);
   if (!Number.isSafeInteger(sequence) || sequence < 0) {
-    throw new Error('Relay sent an invalid encrypted frame sequence.');
+    throw new Error(t('e2ee.bad_frame_seq'));
   }
   return { sequence, ciphertext: base64UrlDecode(String(frame.ciphertext || '')) };
 }
@@ -189,12 +190,12 @@ export async function createE2EEClientHandshake(
   ephemeral?: E2EEClientEphemeral,
   codec: E2EECodec = 'json',
 ): Promise<E2EEClientHandshake> {
-  if (!crypto.subtle) throw new Error('Encrypted relay connections require Web Crypto support.');
+  if (!crypto.subtle) throw new Error(t('e2ee.need_webcrypto'));
   const authId = validateAuthenticationId(authentication.id);
   const authVersion = validateAuthenticationVersion(authentication.version);
   const authSecret = base64UrlDecode(authentication.secret);
   if (authSecret.byteLength !== AUTH_SECRET_BYTES) {
-    throw new Error('Device authentication secrets must be 32 bytes.');
+    throw new Error(t('e2ee.secret_bytes'));
   }
   const locale = validatedDeviceLocale(navigator.language);
   const authBinding = authenticationBinding(authentication.kind, authId, authVersion);
@@ -217,7 +218,7 @@ export async function createE2EEClientHandshake(
   const clientNonce = ephemeral
     ? new Uint8Array(ephemeral.nonce)
     : crypto.getRandomValues(new Uint8Array(new ArrayBuffer(NONCE_BYTES)));
-  if (clientNonce.length !== NONCE_BYTES) throw new Error('Encrypted relay handshake nonce must be 32 bytes.');
+  if (clientNonce.length !== NONCE_BYTES) throw new Error(t('e2ee.nonce_bytes'));
   const clientPublic = new Uint8Array(await crypto.subtle.exportKey('raw', keyPair.publicKey));
   const clientProof = await authTag(authKey, clientProofLabel, authBinding, clientNonce, clientPublic);
   let helloCompleted = false;
@@ -235,10 +236,10 @@ export async function createE2EEClientHandshake(
       proof: base64UrlEncode(clientProof),
     },
     async complete(rawServerHello: unknown): Promise<E2EEClientHandshakeChallenge> {
-      if (helloCompleted) throw new Error('Encrypted relay handshake is already complete.');
+      if (helloCompleted) throw new Error(t('e2ee.handshake_complete'));
       const serverHello = asRecord(rawServerHello);
       if (serverHello.type !== 'e2ee_server_hello' || serverHello.version !== E2EE_VERSION) {
-        throw new Error('Relay did not provide a supported encrypted handshake.');
+        throw new Error(t('e2ee.unsupported_handshake'));
       }
       const serverNonce = decodeSizedField(serverHello.nonce, NONCE_BYTES);
       const serverPublic = decodeSizedField(serverHello.public_key, PUBLIC_KEY_BYTES);
@@ -246,7 +247,7 @@ export async function createE2EEClientHandshake(
       const transcript = concatenate(authBinding, clientNonce, clientPublic, serverNonce, serverPublic);
       const expectedProof = await authTag(authKey, serverProofLabel, transcript);
       if (!constantTimeEqual(serverProof, expectedProof)) {
-        throw new Error('Relay device authentication failed.');
+        throw new Error(t('e2ee.device_auth_failed'));
       }
 
       const importedServerPublic = await crypto.subtle.importKey(
@@ -290,7 +291,7 @@ export async function createE2EEClientHandshake(
       return {
         finish,
         async complete(rawServerFinish: E2EEWireFrame): Promise<E2EEClientHandshakeResult> {
-          if (finishCompleted) throw new Error('Encrypted relay handshake is already complete.');
+          if (finishCompleted) throw new Error(t('e2ee.handshake_complete'));
           const plaintext = await session.decrypt(rawServerFinish);
           const enrollment = parseServerFinish(plaintext, authentication.kind);
           finishCompleted = true;
@@ -308,7 +309,7 @@ function authenticationBinding(
   version: number,
 ): Bytes {
   if (kind !== 'credential' && kind !== 'invitation') {
-    throw new Error('Unsupported device authentication kind.');
+    throw new Error(t('e2ee.unsupported_auth_kind'));
   }
   return encoder.encode(`herdr-e2ee-v2 auth\0${kind}\0${id}\0${version}\0`);
 }
@@ -320,14 +321,14 @@ function validatedDeviceLocale(value: unknown): string {
 
 function validateAuthenticationId(value: unknown): string {
   if (!isAuthenticationIdentifier(value)) {
-    throw new Error('Invalid device authentication id.');
+    throw new Error(t('e2ee.bad_auth_id'));
   }
   return value;
 }
 
 function validateAuthenticationVersion(value: unknown): number {
   if (!isAuthenticationVersion(value)) {
-    throw new Error('Invalid device authentication version.');
+    throw new Error(t('e2ee.bad_auth_version'));
   }
   return value;
 }
@@ -338,25 +339,25 @@ function parseServerFinish(
 ): DeviceEnrollmentResult {
   const finish = asRecord(JSON.parse(plaintext));
   if (finish.type !== 'e2ee_server_finish' || finish.version !== E2EE_VERSION) {
-    throw new Error('Relay did not finish device authentication.');
+    throw new Error(t('e2ee.auth_unfinished'));
   }
   const credentialSecret = finish.credential_secret;
   if (authenticationKind === 'invitation' && typeof credentialSecret !== 'string') {
-    throw new Error('Relay did not issue a device credential.');
+    throw new Error(t('e2ee.no_credential_issued'));
   }
   if (authenticationKind === 'credential' && credentialSecret !== undefined) {
-    throw new Error('Relay unexpectedly replaced an enrolled device credential.');
+    throw new Error(t('e2ee.credential_replaced'));
   }
   if (credentialSecret !== undefined) {
     if (!isAuthenticationSecret(credentialSecret)) {
-      throw new Error('Relay issued an invalid device credential.');
+      throw new Error(t('e2ee.bad_credential'));
     }
   }
   const role = finish.role;
-  if (!isDeviceRole(role)) throw new Error('Relay returned an invalid device role.');
+  if (!isDeviceRole(role)) throw new Error(t('e2ee.bad_role'));
   const locale = String(finish.locale ?? '');
   if (!isDeviceLocale(locale)) {
-    throw new Error('Relay returned an invalid device locale.');
+    throw new Error(t('e2ee.bad_locale'));
   }
   return {
     deviceId: validateAuthenticationId(finish.device_id),
@@ -400,7 +401,7 @@ function concatenate(...parts: Bytes[]): Bytes {
 
 function decodeSizedField(value: unknown, size: number): Bytes {
   const decoded = base64UrlDecode(String(value || ''));
-  if (decoded.length !== size) throw new Error('Relay sent an invalid encrypted handshake field.');
+  if (decoded.length !== size) throw new Error(t('e2ee.bad_handshake_field'));
   return decoded;
 }
 
@@ -414,7 +415,7 @@ function constantTimeEqual(left: Bytes, right: Bytes): boolean {
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) {
-    throw new Error('Relay sent an invalid encrypted message.');
+    throw new Error(t('e2ee.bad_message'));
   }
   return value as Record<string, unknown>;
 }

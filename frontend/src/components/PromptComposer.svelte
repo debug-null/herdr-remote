@@ -160,8 +160,6 @@
     if (!secretMode || !paneActive.current || deliveryBlocked || connection?.status !== 'connected') return;
     return untrack(() => pollPane(agent, { lines: 30 }));
   });
-  const NOT_PERSISTED_AT_HIDDEN_PROMPT =
-    'Not saved on this phone: terminal input was hidden or could not be checked when this text was typed.';
 
   $effect.pre(() => {
     const identity = promptComposerScope(agent);
@@ -178,8 +176,8 @@
     if (noEchoActive || !draftPersistenceAllowed) {
       if (noEchoDraftBaseline === null) noEchoDraftBaseline = composer;
       if (composer !== noEchoDraftBaseline) noEchoDraftTainted = true;
-      draftPersistenceWarning = noEchoDraftTainted ? NOT_PERSISTED_AT_HIDDEN_PROMPT
-        : !draftPersistenceAllowed ? 'Not saved on this phone: waiting for fresh terminal input state.' : '';
+      draftPersistenceWarning = noEchoDraftTainted ? $i18n('composer.not_persisted_hidden')
+        : !draftPersistenceAllowed ? $i18n('composer.not_saved_waiting') : '';
       return;
     }
     noEchoDraftBaseline = null;
@@ -189,7 +187,7 @@
     }
     if (!composer) noEchoDraftTainted = false;
     if (noEchoDraftTainted) {
-      draftPersistenceWarning = NOT_PERSISTED_AT_HIDDEN_PROMPT;
+      draftPersistenceWarning = $i18n('composer.not_persisted_hidden');
       return;
     }
     const result = savePromptDraft(agent, composer);
@@ -415,10 +413,10 @@
       // A current cancel failure takes precedence over the canceled upload's completion.
       if (attachmentCancelRequested && uploadError) return;
       uploadStatus = attachmentCancelRequested
-        ? 'Attachment upload canceled.'
+        ? $i18n('composer.upload_canceled')
         : rejected.length
-          ? 'No selected attachments passed validation.'
-          : 'No attachments were uploaded.';
+          ? $i18n('composer.none_valid')
+          : $i18n('composer.none_uploaded');
       uploadError = !attachmentCancelRequested;
       return;
     }
@@ -481,10 +479,10 @@
       acceptUpload(identity, await controller.upload());
     } catch (error) {
       uploadStatus = attachmentCancelRequested
-        ? 'Attachment upload canceled.'
+        ? $i18n('composer.upload_canceled')
         : error instanceof Error && error.message
           ? error.message
-          : 'Attachments could not be uploaded.';
+          : $i18n('composer.upload_failed');
       uploadError = !attachmentCancelRequested;
     } finally {
       finishUpload(controller);
@@ -500,7 +498,7 @@
     } catch (error) {
       uploadStatus = error instanceof Error && error.message
         ? error.message
-        : 'Attachments could not be restarted.';
+        : $i18n('composer.restart_failed');
       uploadError = true;
     } finally {
       finishUpload(controller);
@@ -517,7 +515,7 @@
       if (generation === attachmentGeneration) attachmentSnapshot = null;
     } catch {
       if (generation === attachmentGeneration) {
-        uploadStatus = 'The relay could not confirm attachment cancellation.';
+        uploadStatus = $i18n('composer.cancel_unconfirmed');
         uploadError = true;
       }
     } finally {
@@ -694,7 +692,7 @@
         <span id={busySendDescription} hidden>{busySend?.description}</span>
         {#if composer}<button type="button" class="input-clear" aria-label={$i18n('composer.clear_prompt')} onclick={clearComposer}>×</button>{/if}
       </div>
-      <Button type="submit" size="icon" disabled={!canSend || !promptText} aria-label={sending ? 'Submitting input' : submitLabel} >{sending ? '…' : '➤'}</Button>
+      <Button type="submit" size="icon" disabled={!canSend || !promptText} aria-label={sending ? $i18n('composer.submitting') : submitLabel} >{sending ? '…' : '➤'}</Button>
     </form>
     {#if !readOnly && attachmentSnapshot?.items.length}
       <AttachmentProgress snapshot={attachmentSnapshot} restartDisabled={attachmentsLocked || sending} oncancel={cancelAttachmentUpload} onrestart={restartAttachmentUpload} />

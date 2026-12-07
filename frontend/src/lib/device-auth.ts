@@ -259,14 +259,14 @@ export function commitDeviceEnrollment(
   enrollment: DeviceEnrollmentResult,
 ): RelayDeviceCredential {
   if (presented.kind === 'invitation') {
-    if (!enrollment.credentialSecret) throw new Error('Relay did not issue a device credential.');
+    if (!enrollment.credentialSecret) throw new Error(t('e2ee.no_credential_issued'));
     return store.replaceInvitation(relayId, presented.id, {
       ...enrollment,
       credentialSecret: enrollment.credentialSecret,
     });
   }
   if (enrollment.credentialSecret) {
-    throw new Error('Relay unexpectedly replaced an enrolled device credential.');
+    throw new Error(t('e2ee.credential_replaced'));
   }
   return store.updateCredential(relayId, enrollment);
 }
@@ -324,13 +324,13 @@ function validIdentifier(value: unknown, label: string): string {
 
 function validVersion(value: unknown): number {
   if (!isAuthenticationVersion(value)) {
-    throw new Error('Invalid credential version.');
+    throw new Error(t('device.bad_credential_version'));
   }
   return value;
 }
 
 function validSecret(value: unknown): string {
-  if (!isAuthenticationSecret(value)) throw new Error('Invalid device authentication secret.');
+  if (!isAuthenticationSecret(value)) throw new Error(t('device.bad_auth_secret'));
   return value;
 }
 

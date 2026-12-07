@@ -436,8 +436,8 @@ export function attachmentIssueText(issue: AttachmentIssue): string {
     case 'attachment_upload_expired': return t('attach.expired');
     case 'attachment_upload_busy': return t('attach.busy');
     case 'attachment_upload_state_unknown': return t('attach.unknown_state');
-    case 'attachment_cancel_failed': return 'The local upload was cleared, but the relay could not confirm cancellation.';
-    case 'attachment_invalid_response': return 'The relay returned an invalid upload response.';
-    default: return 'The attachment could not be uploaded.';
+    case 'attachment_cancel_failed': return t('attach.cancel_unconfirmed');
+    case 'attachment_invalid_response': return t('attach.invalid_response');
+    default: return t('attach.upload_failed');
   }
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { RelayConfig } from '../types';
 import { createGatewayTransport } from './gateway';
 import { createWebSocketTransport } from './websocket';
@@ -208,7 +209,7 @@ export function createHybridTransport(
     const attempt = directAttempt;
     attemptTimer = setTimeout(() => {
       attemptTimer = null;
-      failDirect({ reason: 'The direct connection took too long to come up.' });
+      failDirect({ reason: t('transport.direct_timeout') });
     }, DIRECT_ATTEMPT_TIMEOUT_MS);
     direct = makeDirect(dialed, signal, directHandlers(attempt), {
       iceServers: stunServers(String(dialed.gatewayUrl || ''), stunPort),

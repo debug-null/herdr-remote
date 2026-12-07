@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { base64UrlEncode } from '../base64url';
 import type { E2EEWireFrame } from '../e2ee';
 import type { RelayConfig } from '../types';
@@ -104,7 +105,7 @@ export function createWebRTCChannel(
     offered = true;
     const sdp = peer.localDescription?.sdp || offer.sdp || '';
     if (signal.send({ type: 'webrtc_offer', request_id: requestId, sdp })) return;
-    fail('The relayed connection dropped before the direct connection was set up.', { notifyPeer: false });
+    fail(t('transport.relayed_dropped'), { notifyPeer: false });
   }
 
   async function applyAnswer(sdp: string): Promise<void> {
@@ -119,7 +120,7 @@ export function createWebRTCChannel(
     if (closed || message.request_id !== requestId) return;
     if (message.type === 'webrtc_answer') {
       applyAnswer(String(message.sdp || '')).catch(() => {
-        fail('The computer sent an unusable direct connection answer.');
+        fail(t('transport.bad_answer'));
       });
       return;
     }
@@ -141,13 +142,13 @@ export function createWebRTCChannel(
       return;
     }
     if (message.type === 'webrtc_closed') {
-      fail(String(message.reason || 'The computer closed the direct connection.'), {
+      fail(String(message.reason || t('transport.direct_closed')), {
         notifyPeer: false,
       });
       return;
     }
     if (message.type === 'command_result' && message.ok === false) {
-      fail(String(message.error || 'The computer refused a direct connection.'), { fatal: true, notifyPeer: false });
+      fail(String(message.error || t('transport.direct_refused')), { fatal: true, notifyPeer: false });
     }
   }
 

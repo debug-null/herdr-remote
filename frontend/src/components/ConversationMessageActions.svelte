@@ -56,10 +56,10 @@
   <Button
     variant="ghost"
     size="sm"
-    aria-label={$speechState === 'speaking' ? 'Stop reading response' : 'Read response aloud'}
-    title={$speechState === 'speaking' ? 'Stop reading' : `Read aloud in ${speechLanguageLabel($speechLanguage)}`}
+    aria-label={$speechState === 'speaking' ? $i18n('speech.stop_reading_response') : $i18n('speech.read_aloud')}
+    title={$speechState === 'speaking' ? $i18n('speech.stop_reading') : $i18n('speech.read_in', { lang: speechLanguageLabel($speechLanguage) })}
     onclick={() => toggleSpeech(entry.text)}
-  >{$speechState === 'speaking' ? 'Stop' : 'Speak'}</Button>
+  >{$speechState === 'speaking' ? $i18n('speech.stop') : $i18n('speech.speak')}</Button>
 {/if}
 {#if entry.text}
   <Button

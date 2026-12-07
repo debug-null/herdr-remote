@@ -1250,7 +1250,7 @@ function remainingWorkMs(startedAt: number): number {
 }
 
 function workDeadlineError(): ConversationBrowseError {
-  return { code: 'work_deadline', message: 'History loading was paused after two minutes of active work. Continue to load more.', retryable: true };
+  return { code: 'work_deadline', message: t('history.work_deadline'), retryable: true };
 }
 
 function conversationError(value: unknown, fallback: string): ConversationBrowseError {

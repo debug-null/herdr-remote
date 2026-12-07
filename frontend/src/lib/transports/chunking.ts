@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { hasBinaryFrameHeader, type E2EEWireFrame } from '../e2ee';
 
 /**
@@ -27,9 +28,9 @@ const decoder = new TextDecoder('utf-8', { fatal: true });
 /** Splits one logical frame into wire chunks of at most `maxChunkBytes`. */
 export function chunk(logical: Uint8Array, maxChunkBytes: number): Uint8Array<ArrayBuffer>[] {
   if (maxChunkBytes <= CHUNK_HEADER_BYTES + CHUNK_LENGTH_BYTES) {
-    throw new Error('Chunk size is too small to carry a message.');
+    throw new Error(t('transport.chunk_too_small'));
   }
-  if (logical.length > MAX_LOGICAL_BYTES) throw new Error('Message is too large to send.');
+  if (logical.length > MAX_LOGICAL_BYTES) throw new Error(t('transport.message_too_large'));
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   let offset = 0;
   let start = true;
@@ -73,14 +74,14 @@ export class Reassembler {
 
   push(piece: Uint8Array): Uint8Array<ArrayBuffer> | null {
     if (this.failed) return null;
-    if (piece.length < CHUNK_HEADER_BYTES) this.reject('The peer sent a truncated chunk.');
-    if (piece[0] !== CHUNK_VERSION) this.reject('The peer sent an unsupported chunk.');
+    if (piece.length < CHUNK_HEADER_BYTES) this.reject(t('transport.truncated_chunk'));
+    if (piece[0] !== CHUNK_VERSION) this.reject(t('transport.unsupported_chunk'));
     const flags = piece[1];
     if ((flags & ~(FLAG_START | FLAG_END)) !== 0) this.reject('The peer sent unknown chunk flags.');
     let body: Uint8Array;
     if ((flags & FLAG_START) !== 0) {
       if (this.buffer) this.reject('The peer started a message before finishing the previous one.');
-      if (piece.length < CHUNK_HEADER_BYTES + CHUNK_LENGTH_BYTES) this.reject('The peer sent a truncated chunk.');
+      if (piece.length < CHUNK_HEADER_BYTES + CHUNK_LENGTH_BYTES) this.reject(t('transport.truncated_chunk'));
       const declared = new DataView(piece.buffer, piece.byteOffset).getUint32(CHUNK_HEADER_BYTES, false);
       if (declared > MAX_LOGICAL_BYTES) this.reject('The peer sent an oversized message.');
       this.buffer = new Uint8Array(new ArrayBuffer(declared));

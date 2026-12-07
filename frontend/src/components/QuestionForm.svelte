@@ -169,7 +169,7 @@
       await relayStore.clarifyQuestion(agent, interaction);
       relayStore.clearResponding(agent.pane_id);
       relayStore.applyQuestionInteraction(agent, null);
-      relayStore.showToast('Question chat opened.');
+      relayStore.showToast($i18n('question.chat_opened'));
     } catch (caught) {
       handleQuestionError(caught);
     }
@@ -245,6 +245,6 @@
     {#if interaction.can_chat && !interaction.other}<Button type="button" variant="trust" disabled={responding || blocked} onclick={chat}>{$i18n('question.chat_about')}</Button>{/if}
   </div>
   <p class="question-status" aria-live="polite">
-    {blocked ? 'Inspect terminal delivery before sending.' : responding ? 'Waiting for agent…' : interaction.kind === 'multi_select' ? 'Selections are sent when you submit.' : 'Choose one answer.'}
+    {blocked ? $i18n('question.inspect_delivery') : responding ? $i18n('question.waiting') : interaction.kind === 'multi_select' ? $i18n('question.selections_on_submit') : $i18n('question.choose_one')}
   </p>
 </form>

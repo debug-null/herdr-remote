@@ -934,14 +934,14 @@
   <pre class="update-command"><code>{MANAGED_UPDATE_COMMAND}</code></pre>
   <p class="hint">{$i18n('settings.manual_update_effect')}</p>
   <div class="dialog-actions">
-    <Button onclick={() => copyUpdateCommand(MANAGED_UPDATE_COMMAND, 'Marketplace')}>{$i18n('settings.copy_command')}</Button>
+    <Button onclick={() => copyUpdateCommand(MANAGED_UPDATE_COMMAND, $i18n('settings.installation_marketplace'))}>{$i18n('settings.copy_command')}</Button>
     <Button variant="ghost" onclick={() => { manualOpen = false; }}>{$i18n('common.close')}</Button>
   </div>
   <details class="checkout-update">
     <summary>{$i18n('settings.prefer_checkout')}</summary>
     <p class="hint">{$i18n('settings.checkout_intro')}</p>
     <pre class="update-command"><code>{CHECKOUT_UPDATE_COMMAND}</code></pre>
-    <Button variant="secondary" size="sm" onclick={() => copyUpdateCommand(CHECKOUT_UPDATE_COMMAND, 'Source checkout')}>{$i18n('settings.copy_checkout_command')}</Button>
+    <Button variant="secondary" size="sm" onclick={() => copyUpdateCommand(CHECKOUT_UPDATE_COMMAND, $i18n('settings.installation_checkout'))}>{$i18n('settings.copy_checkout_command')}</Button>
   </details>
 </AppDialog>
 

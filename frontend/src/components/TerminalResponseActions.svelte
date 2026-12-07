@@ -137,7 +137,7 @@
       ? $i18n('terminal.output_selected')
       : hasCompletedResponse
         ? $i18n('terminal.final_selected')
-        : 'Output selected. Use your browser Copy command.';
+        : $i18n('terminal.output_selected');
     if (await copyText(text)) {
       relayStore.showToast(copiedMessage);
     } else {
@@ -152,11 +152,11 @@
     const text = copiedAgentResponseText;
     if (!text.trim()) return;
     if (await copyText(text)) {
-      relayStore.showToast('Agent response copied.');
+      relayStore.showToast($i18n('terminal.response_copied'));
     } else {
       agentResponsePreviewElement.focus({ preventScroll: true });
       agentResponsePreviewElement.select();
-      relayStore.showToast('Output selected. Use your browser Copy command.');
+      relayStore.showToast($i18n('terminal.output_selected'));
     }
   }
 
@@ -219,8 +219,8 @@
     <Button
       variant="secondary"
       size="sm"
-      aria-label={$speechState === 'speaking' ? 'Stop reading response' : 'Read latest response aloud'}
-      title={$speechState === 'speaking' ? 'Stop reading' : `Read latest response in ${speechLanguageLabel($speechLanguage)}`}
+      aria-label={$speechState === 'speaking' ? $i18n('speech.stop_reading_response') : $i18n('speech.read_latest')}
+      title={$speechState === 'speaking' ? $i18n('speech.stop_reading') : $i18n('speech.read_latest_in', { lang: speechLanguageLabel($speechLanguage) })}
       aria-busy={fetchingSpeechText}
       disabled={fetchingSpeechText}
       onclick={() => { void speakTerminalResponse(); }}

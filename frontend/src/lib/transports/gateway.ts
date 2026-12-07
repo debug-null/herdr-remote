@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { base64UrlDecode, base64UrlEncode } from '../base64url';
 import { canRendezvous, connectProof, gatewayRendezvous } from '../gateway-credentials';
 import type { E2EEWireFrame } from '../e2ee';
@@ -29,10 +30,10 @@ export const GATEWAY_HANDSHAKE_TIMEOUT_MS = 10_000;
 const FATAL_ERROR_CODES: Record<string, true> = { unknown_relay: true, quota_exceeded: true };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  unknown_relay: 'That computer is not connected to the gateway.',
-  quota_exceeded: 'The gateway relay quota for that computer is used up.',
-  rate_limited: 'The gateway is rate limiting this device.',
-  too_many_clients: 'That computer already has too many gateway connections.',
+  unknown_relay: t('transport.not_on_gateway'),
+  quota_exceeded: t('transport.quota_used'),
+  rate_limited: t('transport.rate_limited'),
+  too_many_clients: t('transport.too_many_connections'),
   // Deliberately not fatal: a full gateway empties as sessions upgrade to the
   // direct path or end, so retrying is the right instinct and switching
   // transport is the escape hatch.

@@ -142,10 +142,10 @@
 <AppDialog id="setup-scanner" bind:open title={$i18n('scan.setup_code')} description={$i18n('scan.setup_desc')}>
   <video bind:this={video} hidden={Boolean(cameraError)} playsinline muted autoplay aria-label={$i18n('scan.camera_preview')} style="width:100%;aspect-ratio:1;object-fit:cover;background:black"></video>
   <p class="hint" role="status">
-    {#if !cameraError}{ready ? 'Point the camera at the QR code shown on your computer.' : 'Starting camera…'}{/if}
+    {#if !cameraError}{ready ? $i18n('scan.point_camera') : $i18n('scan.starting_camera')}{/if}
   </p>
   <p class="error" role="alert">
-    {#if cameraError}{cameraError}<br />You can still open the setup link, or add the relay in Settings.{:else}{refusal}{/if}
+    {#if cameraError}{cameraError}<br />{$i18n('scan.still_open_link')}{:else}{refusal}{/if}
   </p>
   <button type="button" class="button button-secondary" onclick={() => { open = false; }}>{$i18n('common.cancel')}</button>
 </AppDialog>

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { E2EE_SUBPROTOCOL, type E2EEWireFrame } from '../e2ee';
 import type { RelayConfig } from '../types';
 import { createEncryptedTransport, type TransportAuthentication } from './encrypted';
@@ -69,7 +70,7 @@ function createWebSocketChannel(
           ? new WebSocket(relay.url, E2EE_SUBPROTOCOL)
           : new WebSocket(relay.url);
       } catch {
-        fail('Relay connection failed');
+        fail(t('transport.connection_failed'));
         return;
       }
       socket.onopen = () => {
@@ -79,7 +80,7 @@ function createWebSocketChannel(
         if (encrypted
           && typeof socket?.protocol === 'string'
           && socket.protocol !== E2EE_SUBPROTOCOL) {
-          fail('Encrypted transport required');
+          fail(t('transport.encryption_required'));
           return;
         }
         relayTls = encrypted && socket.url.startsWith('wss:');
@@ -90,7 +91,7 @@ function createWebSocketChannel(
         handlers.onFrame(String(event.data));
       };
       socket.onerror = () => {
-        fail('Relay connection failed');
+        fail(t('transport.connection_failed'));
       };
       socket.onclose = (event) => {
         if (closed) return;
@@ -99,7 +100,7 @@ function createWebSocketChannel(
         // the same rejected material, so the path manager must not.
         if (event?.code === UNAUTHORIZED_CLOSE_CODE) {
           handlers.onClose({
-            reason: 'Device credential rejected',
+            reason: t('transport.credential_rejected'),
             fatal: true,
             code: 'device_unauthorized',
           }, relayTls);

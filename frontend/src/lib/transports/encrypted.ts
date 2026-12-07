@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import {
   createE2EEClientHandshake,
   type E2EECodec,
@@ -22,7 +23,7 @@ import {
 } from './types';
 
 export const E2EE_HANDSHAKE_TIMEOUT_MS = 10_000;
-const PAIRING_REQUIRED = 'Pair this browser before connecting to the relay';
+const PAIRING_REQUIRED = t('transport.pair_first');
 
 export interface EncryptedTransportOptions {
   kind: TransportKind;
@@ -129,7 +130,7 @@ export function createEncryptedTransport(options: EncryptedTransportOptions): Re
           markReady();
           return;
         }
-        if (!handshake) throw new Error('Unexpected server hello');
+        if (!handshake) throw new Error(t('transport.unexpected_hello'));
         const completed = await handshake.complete(JSON.parse(String(frame)));
         if (finished) return;
         challenge = completed;
@@ -143,7 +144,7 @@ export function createEncryptedTransport(options: EncryptedTransportOptions): Re
     }).catch((error: unknown) => {
       const reason = error instanceof Error && error.message
         ? error.message
-        : 'Relay encryption failed';
+        : t('transport.encryption_failed');
       finish({ reason });
     });
   }
@@ -171,7 +172,7 @@ export function createEncryptedTransport(options: EncryptedTransportOptions): Re
             return;
           }
           handshakeTimer = setTimeout(() => {
-            finish({ reason: 'Relay handshake timed out' });
+            finish({ reason: t('transport.handshake_timeout') });
           }, E2EE_HANDSHAKE_TIMEOUT_MS);
           void createE2EEClientHandshake(presentedAuthentication, undefined, codec).then((created) => {
             if (finished) return;
@@ -205,7 +206,7 @@ export function createEncryptedTransport(options: EncryptedTransportOptions): Re
         if (finished || channel !== activeChannel) return;
         activeChannel.sendFrame(frame);
       }).catch(() => {
-        finish({ reason: 'Relay encryption failed' });
+        finish({ reason: t('transport.encryption_failed') });
       });
       return true;
     },
