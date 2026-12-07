@@ -27,8 +27,7 @@
 /* ---------- typography ---------- */
 .agent-list.ui-next {
   font-feature-settings: "cv11", "ss01";
-  letter-spacing: -0.006em;
-}
+  }
 .agent-list.ui-next .section-heading {
   align-items: center;
   border: 0;
@@ -67,7 +66,7 @@
 .agent-list.ui-next .workspace-tab {
   background: var(--surface);
   border: 1px solid var(--surface-border);
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: none;
   overflow: hidden;
 }
@@ -81,8 +80,7 @@
 .agent-list.ui-next .workspace-title {
   font-size: 0.85rem;
   font-weight: 500;
-  letter-spacing: -0.01em;
-}
+  }
 
 /* ---------- agent tiles: floating, tactile ---------- */
 .agent-list.ui-next .agent-grid { gap: 0.625rem; }
@@ -91,7 +89,7 @@
 .agent-list.ui-next .workspace-tab .agent-card {
   background: var(--tile);
   border: 1px solid var(--tile-border);
-  border-radius: 6px;
+  border-radius: 10px;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
   overflow: hidden;
   transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
@@ -103,9 +101,9 @@
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.22);
 }
 .agent-list.ui-next .agent-card.blocked {
-  border-color: rgb(230 180 80 / 0.35);
+  border-color: color-mix(in srgb, var(--warning) 40%, transparent);
 }
-.agent-list.ui-next .agent-card.blocked:hover { border-color: rgb(230 180 80 / 0.55); }
+.agent-list.ui-next .agent-card.blocked:hover { border-color: color-mix(in srgb, var(--warning) 60%, transparent); }
 .agent-list.ui-next .agent-card.stale { opacity: 0.55; }
 
 .agent-list.ui-next .agent-open {
@@ -126,8 +124,7 @@
   display: block;
   font-size: 0.84rem;
   font-weight: 500;
-  letter-spacing: -0.008em;
-  line-height: 1.4;
+    line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -174,45 +171,45 @@
 }
 .agent-list.ui-next .agent-status .status-dot { flex: none; }
 .agent-list.ui-next .agent-status:has(.status-success) {
-  background: rgb(80 200 120 / 0.12);
-  color: oklch(0.82 0.15 155);
+  background: color-mix(in srgb, var(--success) 13%, transparent);
+  color: var(--success);
 }
 .agent-list.ui-next .agent-status:has(.status-success) .status-dot {
-  box-shadow: 0 0 6px rgb(80 200 120 / 0.8);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--success) 80%, transparent);
 }
 .agent-list.ui-next .agent-status:has(.status-warning) {
-  background: rgb(230 180 80 / 0.13);
-  color: oklch(0.85 0.12 85);
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
 }
 .agent-list.ui-next .agent-status:has(.status-warning) .status-dot {
-  box-shadow: 0 0 6px rgb(230 180 80 / 0.8);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--warning) 80%, transparent);
 }
 .agent-list.ui-next .agent-status:has(.status-danger) {
-  background: rgb(232 93 104 / 0.13);
-  color: oklch(0.8 0.15 20);
+  background: color-mix(in srgb, var(--danger) 13%, transparent);
+  color: var(--danger);
 }
 .agent-list.ui-next .agent-status:has(.status-danger) .status-dot {
-  box-shadow: 0 0 6px rgb(232 93 104 / 0.8);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--danger) 80%, transparent);
 }
 .agent-list.ui-next .agent-status:has(.status-info),
 .agent-list.ui-next .agent-status:not(:has(.status-success)):not(:has(.status-warning)):not(:has(.status-danger)) {
-  background: rgb(129 140 248 / 0.13);
-  color: oklch(0.82 0.1 280);
+  background: color-mix(in srgb, var(--trust) 13%, transparent);
+  color: var(--trust);
 }
 .agent-list.ui-next .agent-status:has(.status-info) .status-dot,
 .agent-list.ui-next .agent-status:not(:has(.status-success)):not(:has(.status-warning)):not(:has(.status-danger)) .status-dot {
-  box-shadow: 0 0 6px rgb(129 140 248 / 0.8);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--trust) 80%, transparent);
 }
 
 /* ---------- action rows ---------- */
 .agent-list.ui-next .agent-actions {
-  border-top: 1px solid rgb(255 255 255 / 0.05);
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
   display: flex;
   gap: 0.5rem;
   padding: 0.55rem 0.85rem 0.65rem;
 }
 .agent-list.ui-next .responding {
-  border-top: 1px solid rgb(255 255 255 / 0.05);
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
   color: var(--muted-foreground);
   font-size: 0.74rem;
   margin: 0;
@@ -230,13 +227,12 @@
   color: var(--foreground);
   font-size: 1.15rem;
   font-weight: 500;
-  letter-spacing: -0.015em;
-}
+  }
 .agent-list.ui-next .empty-state ol { display: inline-block; text-align: left; }
 .agent-list.ui-next .inventory-warning {
-  background: rgb(230 180 80 / 0.08);
-  border: 1px solid rgb(230 180 80 / 0.22);
-  border-radius: 6px;
+  background: color-mix(in srgb, var(--warning) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 26%, transparent);
+  border-radius: 10px;
   color: var(--foreground);
   display: flex;
   flex-direction: column;

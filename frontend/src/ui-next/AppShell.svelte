@@ -183,11 +183,11 @@
     }
     .shell-relay-dot.ok {
       background: var(--success);
-      box-shadow: 0 0 7px rgb(80 200 120 / 0.75);
+      box-shadow: 0 0 7px color-mix(in srgb, var(--success) 75%, transparent);
     }
     .shell-relay-dot.warn {
       background: var(--warning);
-      box-shadow: 0 0 7px rgb(230 180 80 / 0.7);
+      box-shadow: 0 0 7px color-mix(in srgb, var(--warning) 70%, transparent);
     }
   }
 </style>
