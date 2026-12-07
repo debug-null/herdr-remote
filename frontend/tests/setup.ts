@@ -1,4 +1,9 @@
 import '@testing-library/jest-dom/vitest';
+import { setLocale } from '../src/lib/i18n';
+
+// Component assertions are written against the English copy; the i18n default
+// is zh-CN, so pin tests to English regardless of the host language.
+setLocale('en');
 import { cleanup } from '@testing-library/svelte';
 import { afterAll, afterEach } from 'vitest';
 

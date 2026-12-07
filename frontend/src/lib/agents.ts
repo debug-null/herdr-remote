@@ -2,6 +2,7 @@ import type { Agent, AttentionKind, QuestionInteraction } from './types';
 import { pathBase } from './paths';
 import { agentTargetsDiffer } from './resource-id';
 import type { StatusAppearance } from './status-marks';
+import { t } from './i18n';
 
 export type AgentKind = 'agy' | 'claude' | 'codex' | 'cursor' | 'grok' | 'hermes' | 'kimi' | 'omo' | 'omp' | 'opencode' | 'pi' | 'qoder';
 
@@ -73,13 +74,15 @@ export function agentStatusSinceAt(agent: Agent, group = agentStatusGroup(agent)
   return group === agent.statusClockGroup ? agent.status_since_at : undefined;
 }
 
+// Labels resolve through getters so they follow the active locale at render
+// time; spreading them (as templates do) evaluates the getter once per render.
 export const agentStatusMarks = {
-  blocked: { shape: 'square', tone: 'danger', label: 'Needs input' },
-  attention: { shape: 'triangle', tone: 'warning', label: 'Needs inspection' },
-  working: { shape: 'chevron', tone: 'warning', label: 'Working' },
-  done: { shape: 'check', tone: 'success', label: 'New result' },
-  ready: { shape: 'ring', tone: 'success', label: 'Idle' },
-  other: { shape: 'dash', tone: 'muted', label: 'Status unknown' },
+  blocked: { shape: 'square', tone: 'danger', get label() { return t('agents.status.needs_input'); } },
+  attention: { shape: 'triangle', tone: 'warning', get label() { return t('agents.status.needs_inspection'); } },
+  working: { shape: 'chevron', tone: 'warning', get label() { return t('agents.status.working'); } },
+  done: { shape: 'check', tone: 'success', get label() { return t('agents.status.new_result'); } },
+  ready: { shape: 'ring', tone: 'success', get label() { return t('agents.status.idle'); } },
+  other: { shape: 'dash', tone: 'muted', get label() { return t('agents.status.status_unknown'); } },
 } as const satisfies Record<string, StatusAppearance & { label: string }>;
 
 export function hostLabel(agent: Partial<Agent>): string {

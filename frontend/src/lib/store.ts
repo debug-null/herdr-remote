@@ -19,6 +19,7 @@ import {
   canInviteFrom,
   importQuickSetup,
   loadRelayConfigs,
+  makeRelayId,
   MAX_PANE_SIZE_COLUMNS,
   MAX_PANE_SIZE_ROWS,
   MIN_PANE_SIZE_COLUMNS,
@@ -32,6 +33,7 @@ import {
   shouldDeferPairingConnection,
   shouldRetainSetupFragment,
 } from './config';
+import { fetchPublicUrl, isLoopbackRelayUrl, publicInvitationAddresses } from './public-url';
 import { gatewayRendezvous } from './gateway-credentials';
 import {
   BrowserDeviceCredentialStore,
@@ -49,6 +51,12 @@ import {
   type ResetDevicesIntent,
   type RevokeDeviceIntent,
 } from './device-auth';
+import {
+  fetchPairingOffer,
+  invitationFromOffer,
+  relayConfigFromOffer,
+  shouldAttemptSilentPairing,
+} from './silent-pairing';
 import {
   agentStatusGroup,
   approvalOptions,
@@ -325,6 +333,33 @@ class RelayStore {
     }
     this.relayConfigs.set(relays);
     if (connect) this.connectAll();
+    // Fork: a loopback browser is already inside the trust boundary, so pair
+    // it silently instead of making the user scan a QR on their own screen.
+    if (shouldAttemptSilentPairing(relays, location)) void this.attemptSilentPairing();
+  }
+
+  private async attemptSilentPairing(): Promise<void> {
+    try {
+      const offer = await fetchPairingOffer(fetch);
+      if (!offer) return;
+      const setup = relayConfigFromOffer(offer, location);
+      if (!setup) return;
+      // A manual pairing that landed while the offer was in flight wins.
+      if (get(this.relayConfigs).length > 0) return;
+      const relay: RelayConfig = { ...setup, id: makeRelayId(setup.label, setup.url) };
+      const saveRelays = () => saveRelayConfigs([relay]);
+      if (offer.pairing_required) {
+        const invitation = invitationFromOffer(offer);
+        if (!invitation) return;
+        this.deviceCredentials.saveInvitation(relay.id, invitation, saveRelays);
+      } else {
+        saveRelays();
+      }
+      this.relayConfigs.set([relay]);
+      this.connectAll();
+    } catch {
+      // Silent pairing is opportunistic: any failure leaves the manual flow.
+    }
   }
 
   private shouldDeferPairing(locationValue: Pick<Location, 'hash' | 'protocol' | 'host'>, pairingAccepted: boolean): boolean {
@@ -1663,6 +1698,21 @@ class RelayStore {
       params.set('relay', relay.url);
     }
     const link = new URL(location.href);
+    // An invitation carrying a loopback relay URL is dead anywhere else. When
+    // the relay knows its public endpoint, the invitation points there instead
+    // so a phone scanning it can reach both the app and the relay.
+    if (!rendezvous && isLoopbackRelayUrl(relay.url)) {
+      const addresses = publicInvitationAddresses(await fetchPublicUrl());
+      if (addresses) {
+        params.set('relay', addresses.relayUrl);
+        link.protocol = 'https:';
+        link.host = new URL(addresses.webBase).host;
+        // The host setter keeps a port the loopback URL carried, so clear it.
+        link.port = '';
+        link.pathname = '/';
+        link.search = '';
+      }
+    }
     link.hash = params.toString();
     return link.toString();
   }
