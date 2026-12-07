@@ -31,10 +31,7 @@ echo "  Install or reuse the background relay service."
 if [ -n "$GATEWAYS" ]; then
     echo "  This replaces the selected WebRTC gateway list: $GATEWAYS."
 fi
-if [ "${HERDR_TAILSCALE_YES:-}" = 1 ]; then
-    # The caller confirmed in its own UI; there is no terminal to prompt on.
-    answer=y
-elif [ ! -t 0 ] || ! read -r -p "Continue? [y/N] " answer; then
+if [ ! -t 0 ] || ! read -r -p "Continue? [y/N] " answer; then
     echo "Cancelled; nothing changed."
     exit 1
 fi
