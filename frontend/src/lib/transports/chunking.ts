@@ -77,32 +77,32 @@ export class Reassembler {
     if (piece.length < CHUNK_HEADER_BYTES) this.reject(t('transport.truncated_chunk'));
     if (piece[0] !== CHUNK_VERSION) this.reject(t('transport.unsupported_chunk'));
     const flags = piece[1];
-    if ((flags & ~(FLAG_START | FLAG_END)) !== 0) this.reject('The peer sent unknown chunk flags.');
+    if ((flags & ~(FLAG_START | FLAG_END)) !== 0) this.reject(t('transport.unknown_flags'));
     let body: Uint8Array;
     if ((flags & FLAG_START) !== 0) {
-      if (this.buffer) this.reject('The peer started a message before finishing the previous one.');
+      if (this.buffer) this.reject(t('transport.overlapping_message'));
       if (piece.length < CHUNK_HEADER_BYTES + CHUNK_LENGTH_BYTES) this.reject(t('transport.truncated_chunk'));
       const declared = new DataView(piece.buffer, piece.byteOffset).getUint32(CHUNK_HEADER_BYTES, false);
-      if (declared > MAX_LOGICAL_BYTES) this.reject('The peer sent an oversized message.');
+      if (declared > MAX_LOGICAL_BYTES) this.reject(t('transport.oversized_message'));
       this.buffer = new Uint8Array(new ArrayBuffer(declared));
       this.received = 0;
       body = piece.subarray(CHUNK_HEADER_BYTES + CHUNK_LENGTH_BYTES);
     } else {
-      if (!this.buffer) this.reject('The peer sent a chunk without a start chunk.');
+      if (!this.buffer) this.reject(t('transport.chunk_without_start'));
       body = piece.subarray(CHUNK_HEADER_BYTES);
     }
     const buffer = this.buffer!;
-    if (this.received + body.length > buffer.length) this.reject('The peer sent more data than it declared.');
+    if (this.received + body.length > buffer.length) this.reject(t('transport.more_data'));
     buffer.set(body, this.received);
     this.received += body.length;
     clearTimeout(this.timer ?? undefined);
     this.timer = setTimeout(() => {
       this.failed = true;
       this.discard();
-      this.options.onStall('The peer stalled halfway through a message.');
+      this.options.onStall(t('transport.stalled_halfway'));
     }, CHUNK_STALL_TIMEOUT_MS);
     if ((flags & FLAG_END) === 0) return null;
-    if (this.received !== buffer.length) this.reject('The peer sent less data than it declared.');
+    if (this.received !== buffer.length) this.reject(t('transport.less_data'));
     this.discard();
     return buffer;
   }

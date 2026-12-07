@@ -294,7 +294,7 @@
           pendingResizeStick = null;
           pendingResizeAnchor = null;
         }
-        const message = waitingForResizedFrame ? 'Resizing terminal…' : 'Loading…';
+        const message = waitingForResizedFrame ? $i18n('terminal.resizing') : $i18n('terminal.loading');
         const rendered = renderTerminalContent(message, 'plain');
         displayed = rendered.display;
         renderedHtml = rendered.html;

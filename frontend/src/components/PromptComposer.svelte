@@ -492,7 +492,7 @@
     const controller = attachmentController;
     const identity = attachmentTarget && targetRefForAgent(attachmentTarget);
     if (pickerDisabled || !controller || !identity || !targetRefMatchesAgent(identity, agent)) return;
-    beginUpload('Restarting interrupted files from the beginning…');
+    beginUpload($i18n('composer.restarting_files'));
     try {
       acceptUpload(identity, await controller.restart());
     } catch (error) {
@@ -572,7 +572,7 @@
           {$i18n('composer.refresh_commands')}
         </button>
         {#if slashCatalogLoading}
-          <p class="slash-command-status" role="status">{slashCatalog.commands.length ? 'Refreshing commands…' : 'Loading commands…'}</p>
+          <p class="slash-command-status" role="status">{slashCatalog.commands.length ? $i18n('composer.refreshing_commands') : $i18n('composer.loading_commands')}</p>
         {:else if slashCatalogUnavailable}
           <p class="slash-command-status" role="status">{$i18n('composer.suggestions_unavailable')}</p>
         {:else if !filteredSlashCommands.length}
@@ -699,12 +699,12 @@
     {/if}
     {#if !readOnly && piDelivery.uncertain}
       <div class="hint" role="status">
-        <span>{piDelivery.error || (piDelivery.handed ? 'Sent to Pi — not confirmed' : 'Pi send not confirmed')}</span>
+        <span>{piDelivery.error || (piDelivery.handed ? $i18n('composer.pi_sent_unconfirmed') : $i18n('composer.pi_not_confirmed'))}</span>
         <button type="button" disabled={readOnly || $securityState.locked} onclick={() => piDelivery.acknowledge()}>{$i18n('composer.checked_allow_send')}</button>
       </div>
     {:else if bridgeReady && !piDelivery.pending}<p class="hint">{$i18n('composer.pi_unconfirmed')}</p>
     {:else if dispatchBlocked && !blockExplained && !readOnly && !deliveryBlocked}
-      <p class="hint" role="status">{piPromptTarget(agent) && !piCapability ? 'For live Pi replies, find Pi Integration in Settings and enable it, then /reload Pi.' : dispatchBlocked}</p>
+      <p class="hint" role="status">{piPromptTarget(agent) && !piCapability ? $i18n('composer.pi_enable_hint') : dispatchBlocked}</p>
     {/if}
     {#if uploadStatus}<p class:error={uploadError} class="upload-status" role="status">{uploadStatus}</p>{/if}
     {#if draftPersistenceWarning && (composer || draftPersistenceError)}<p class="draft-status" class:error={draftPersistenceError} role="status">{draftPersistenceWarning}</p>{/if}

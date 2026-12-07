@@ -23,7 +23,6 @@ import {
 } from './types';
 
 export const E2EE_HANDSHAKE_TIMEOUT_MS = 10_000;
-const PAIRING_REQUIRED = t('transport.pair_first');
 
 export interface EncryptedTransportOptions {
   kind: TransportKind;
@@ -120,7 +119,7 @@ export function createEncryptedTransport(options: EncryptedTransportOptions): Re
       if (finished) return;
       if (!session) {
         if (challenge) {
-          if (!presentedAuthentication) throw new Error(PAIRING_REQUIRED);
+          if (!presentedAuthentication) throw new Error(t('transport.pair_first'));
           const completed = await challenge.complete(frame);
           if (finished) return;
           await options.onAuthenticated?.(presentedAuthentication, completed.enrollment);
@@ -157,7 +156,7 @@ export function createEncryptedTransport(options: EncryptedTransportOptions): Re
       presentedAuthentication = options.getAuthentication?.();
       encrypted = Boolean(token || presentedAuthentication);
       if (!encrypted && !options.allowPlaintext?.()) {
-        finish({ reason: PAIRING_REQUIRED });
+        finish({ reason: t('transport.pair_first') });
         return;
       }
       channel = options.createChannel({
@@ -168,7 +167,7 @@ export function createEncryptedTransport(options: EncryptedTransportOptions): Re
             return;
           }
           if (!presentedAuthentication) {
-            finish({ reason: PAIRING_REQUIRED });
+            finish({ reason: t('transport.pair_first') });
             return;
           }
           handshakeTimer = setTimeout(() => {
@@ -179,14 +178,14 @@ export function createEncryptedTransport(options: EncryptedTransportOptions): Re
             handshake = created;
             channel?.sendFrame(JSON.stringify(created.hello));
           }).catch(() => {
-            finish({ reason: 'Relay handshake failed' });
+            finish({ reason: t('transport.handshake_failed') });
           });
         },
         onFrame: deliver,
         onClose(detail, relayTls): void {
           if (detail?.code === DEVICE_UNAUTHORIZED_CODE
             && !(kind === 'websocket' && encrypted && presentedAuthentication && relayTls)) detail = undefined;
-          finish(detail ?? { reason: 'Relay disconnected' });
+          finish(detail ?? { reason: t('transport.relay_disconnected') });
         },
       }, encrypted);
       channel.open();

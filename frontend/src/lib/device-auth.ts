@@ -335,13 +335,13 @@ function validSecret(value: unknown): string {
 }
 
 function validRole(value: unknown): DeviceRole {
-  if (!isDeviceRole(value)) throw new Error('Invalid device role.');
+  if (!isDeviceRole(value)) throw new Error(t('device.bad_role'));
   return value;
 }
 
 function validLocale(value: unknown): string {
   if (!isDeviceLocale(value)) {
-    throw new Error('Invalid device locale.');
+    throw new Error(t('device.bad_locale'));
   }
   return value;
 }

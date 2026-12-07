@@ -161,12 +161,12 @@ export function createWebRTCChannel(
       return;
     }
     if (peer.connectionState === 'closed') {
-      fail('The direct connection closed.', { notifyPeer: false });
+      fail(t('transport.direct_closed'), { notifyPeer: false });
       return;
     }
     if (peer.connectionState !== 'disconnected' && peer.connectionState !== 'failed') return;
     if (restarted) {
-      fail('The direct connection could not be re-established.');
+      fail(t('transport.direct_lost'));
       return;
     }
     // A Wi-Fi to cellular flip only invalidates the candidate pair; one ICE
@@ -174,10 +174,10 @@ export function createWebRTCChannel(
     restarted = true;
     peer.restartIce();
     restartTimer = setTimeout(() => {
-      fail('The direct connection could not be re-established.');
+      fail(t('transport.direct_lost'));
     }, ICE_RESTART_GRACE_MS);
     negotiate(true).catch(() => {
-      fail('The direct connection could not be re-established.');
+      fail(t('transport.direct_lost'));
     });
   }
 
@@ -185,7 +185,7 @@ export function createWebRTCChannel(
     open(): void {
       if (closed || connection) return;
       if (typeof RTCPeerConnection === 'undefined') {
-        fail('This browser cannot open a direct connection.', { fatal: true, notifyPeer: false });
+        fail(t('transport.no_direct_support'), { fatal: true, notifyPeer: false });
         return;
       }
       reassembler = new Reassembler({ onStall: (reason) => fail(reason) });
@@ -211,23 +211,23 @@ export function createWebRTCChannel(
         opened = true;
         handlers.onOpen();
       };
-      channel.onclose = () => fail('The direct connection closed.', { notifyPeer: false });
-      channel.onerror = () => fail('The direct connection failed.');
+      channel.onclose = () => fail(t('transport.direct_closed'), { notifyPeer: false });
+      channel.onerror = () => fail(t('transport.direct_failed'));
       channel.onmessage = (event: MessageEvent) => {
         if (closed) return;
         if (typeof event.data === 'string') {
-          fail('The computer sent text on the direct connection.');
+          fail(t('transport.text_on_direct'));
           return;
         }
         try {
           const logical = reassembler?.push(new Uint8Array(event.data as ArrayBuffer));
           if (logical) handlers.onFrame(decodeWireFrame(logical));
         } catch (error: unknown) {
-          fail(error instanceof Error && error.message ? error.message : 'The direct connection sent an invalid frame.');
+          fail(error instanceof Error && error.message ? error.message : t('transport.direct_invalid_frame'));
         }
       };
       negotiate(false).catch(() => {
-        fail('Could not offer a direct connection.');
+        fail(t('transport.offer_failed'));
       });
     },
     sendFrame(frame: E2EEWireFrame): void {
@@ -235,7 +235,7 @@ export function createWebRTCChannel(
       try {
         for (const piece of chunk(encodeWireFrame(frame), DATA_CHANNEL_MAX_CHUNK_BYTES)) outbound.push(piece);
       } catch (error: unknown) {
-        fail(error instanceof Error && error.message ? error.message : 'Direct message could not be framed.');
+        fail(error instanceof Error && error.message ? error.message : t('transport.direct_frame_failed'));
         return;
       }
       flush();

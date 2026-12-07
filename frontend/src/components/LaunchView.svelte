@@ -172,7 +172,7 @@
     activeLaunch = launch;
     submitting = true;
     error = false;
-    status = 'Starting agent…';
+    status = $i18n('launch.starting');
     try {
       const result = await relayStore.sendCommand(launch.relayId, {
         type: 'agent_start',

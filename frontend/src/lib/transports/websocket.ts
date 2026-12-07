@@ -106,7 +106,7 @@ function createWebSocketChannel(
           }, relayTls);
           return;
         }
-        handlers.onClose({ reason: 'Relay disconnected' });
+        handlers.onClose({ reason: t('transport.relay_disconnected') });
       };
     },
     sendFrame(frame: E2EEWireFrame): void {

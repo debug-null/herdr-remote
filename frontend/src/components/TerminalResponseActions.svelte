@@ -209,9 +209,9 @@
   <Button
     variant="secondary"
     size="sm"
-    aria-label={copyingAgentResponse ? 'Copying…' : 'Copy'}
+    aria-label={copyingAgentResponse ? $i18n('terminal.copying') : $i18n('terminal.copy')}
     aria-busy={copyingAgentResponse}
-    title={copyingAgentResponse ? 'Copying…' : 'Copy output'}
+    title={copyingAgentResponse ? $i18n('terminal.copying') : $i18n('terminal.copy_output')}
     disabled={copyingAgentResponse || busy}
     onclick={copyTerminalOutput}
   >{@render copyIcon()}</Button>

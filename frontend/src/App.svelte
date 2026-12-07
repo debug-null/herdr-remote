@@ -459,7 +459,7 @@
           size="icon"
           aria-label={$i18n('app.conversation_history')}
           disabled={!conversationHistoryAvailable || !activeAgent}
-          title={conversationHistoryAvailable ? 'Conversation history' : 'Conversation history is unavailable for this agent'}
+          title={conversationHistoryAvailable ? $i18n('app.conversation_history') : $i18n('app.history_unavailable')}
           onclick={() => { if (activeAgent) replaceView({ view: 'history', paneId: activeAgent.pane_id, target: targetRefForAgent(activeAgent) || undefined }); }}
         >
           <svg class="header-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -488,7 +488,7 @@
           size="icon"
           aria-label={$i18n('app.inspect_workspace')}
           disabled={!workspaceInspectionAvailable}
-          title={workspaceInspectionAvailable ? 'Inspect workspace files and Git changes' : 'Workspace inspection is unavailable'}
+          title={workspaceInspectionAvailable ? $i18n('app.inspect_workspace') : $i18n('app.inspection_unavailable')}
           onclick={() => openWorkspace()}
         >
           <svg class="header-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

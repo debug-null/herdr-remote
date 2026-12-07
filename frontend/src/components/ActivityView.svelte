@@ -113,7 +113,7 @@
 >
   <p class="hint">{$i18n('activity.delete_safe')}</p>
   <div class="dialog-actions">
-    <Button variant="danger" disabled={deleting} onclick={deleteAll}>{deleting ? 'Deleting…' : 'Delete all'}</Button>
+    <Button variant="danger" disabled={deleting} onclick={deleteAll}>{deleting ? $i18n('activity.deleting') : $i18n('activity.delete_all')}</Button>
     <Button variant="ghost" disabled={deleting} onclick={() => { confirmOpen = false; }}>{$i18n('common.cancel')}</Button>
   </div>
 </AppDialog>

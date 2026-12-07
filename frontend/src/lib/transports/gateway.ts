@@ -29,7 +29,8 @@ export const GATEWAY_HANDSHAKE_TIMEOUT_MS = 10_000;
  */
 const FATAL_ERROR_CODES: Record<string, true> = { unknown_relay: true, quota_exceeded: true };
 
-const ERROR_MESSAGES: Record<string, string> = {
+function errorMessages(): Record<string, string> {
+  return {
   unknown_relay: t('transport.not_on_gateway'),
   quota_exceeded: t('transport.quota_used'),
   rate_limited: t('transport.rate_limited'),
@@ -37,11 +38,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   // Deliberately not fatal: a full gateway empties as sessions upgrade to the
   // direct path or end, so retrying is the right instinct and switching
   // transport is the escape hatch.
-  at_capacity: 'The gateway is full right now. Try again shortly, or switch to another connection method.',
-  relay_busy: 'That computer is busy on the gateway.',
-  bad_hello: 'The gateway rejected the connection request.',
-  internal: 'The gateway hit an internal error.',
-};
+  at_capacity: t('transport.gateway_full'),
+  relay_busy: t('transport.computer_busy'),
+  bad_hello: t('transport.gateway_rejected'),
+  internal: t('transport.gateway_internal'),
+  };
+}
 
 /**
  * Reads the STUN port the gateway advertises in its hello. Only a real port
@@ -100,8 +102,8 @@ export function createGatewayChannel(
   }
 
   async function answerChallenge(hello: Record<string, unknown>): Promise<void> {
-    if (hello.type !== 'gateway_hello') throw new Error('The gateway sent an unexpected greeting.');
-    if (Number(hello.proto) !== GATEWAY_PROTO) throw new Error('The gateway speaks an unsupported protocol version.');
+    if (hello.type !== 'gateway_hello') throw new Error(t('transport.unexpected_greeting'));
+    if (Number(hello.proto) !== GATEWAY_PROTO) throw new Error(t('transport.unsupported_version'));
     const stunPort = advertisedStunPort(hello);
     if (stunPort > 0) options.onStunPort?.(stunPort);
     const { relayId, rendezvousKey } = await gatewayRendezvous(relay);
@@ -119,22 +121,22 @@ export function createGatewayChannel(
   function handleText(raw: string): void {
     if (phase === 'hello') {
       answerChallenge(JSON.parse(raw) as Record<string, unknown>).catch((error: unknown) => {
-        fail(error instanceof Error && error.message ? error.message : 'Could not answer the gateway challenge.');
+        fail(error instanceof Error && error.message ? error.message : t('transport.challenge_failed'));
       });
       return;
     }
     if (phase !== 'ready') {
-      fail('The gateway sent a text frame on an established connection.');
+      fail(t('transport.text_on_established'));
       return;
     }
     const message = JSON.parse(raw) as Record<string, unknown>;
     if (message.type === 'error') {
       const code = String(message.code || 'internal');
-      fail(ERROR_MESSAGES[code] || String(message.message || 'The gateway rejected the connection.'), FATAL_ERROR_CODES[code], code);
+      fail(errorMessages()[code] || String(message.message || t('transport.gateway_rejected_connection')), FATAL_ERROR_CODES[code], code);
       return;
     }
     if (message.type !== 'ready') {
-      fail('The gateway sent an unexpected handshake message.');
+      fail(t('transport.unexpected_handshake_msg'));
       return;
     }
     clearHandshakeTimer();
@@ -146,18 +148,18 @@ export function createGatewayChannel(
     open(): void {
       if (phase !== 'idle') return;
       if (!base) {
-        fail('This computer has no gateway address configured.', true);
+        fail(t('transport.no_gateway_address'), true);
         return;
       }
       if (!canRendezvous(relay)) {
-        fail('Gateway connections require a relay key or an invitation for this computer.', true);
+        fail(t('gateway.need_key_or_invite'), true);
         return;
       }
       phase = 'hello';
       try {
         socket = new WebSocket(`${base}/connect`);
       } catch {
-        fail('Could not reach the gateway.');
+        fail(t('transport.gateway_unreachable'));
         return;
       }
       socket.binaryType = 'arraybuffer';
@@ -167,29 +169,29 @@ export function createGatewayChannel(
           try {
             handleText(event.data);
           } catch {
-            fail('The gateway sent a malformed handshake message.');
+            fail(t('transport.malformed_handshake'));
           }
           return;
         }
         if (phase !== 'open') {
-          fail('The gateway sent data before the connection was ready.');
+          fail(t('transport.early_data'));
           return;
         }
         try {
           const logical = reassembler.push(new Uint8Array(event.data as ArrayBuffer));
           if (logical) handlers.onFrame(decodeWireFrame(logical));
         } catch (error: unknown) {
-          fail(error instanceof Error && error.message ? error.message : 'The gateway sent an invalid frame.');
+          fail(error instanceof Error && error.message ? error.message : t('transport.invalid_frame'));
         }
       };
       socket.onclose = () => {
-        fail(phase === 'open' ? 'The gateway connection closed.' : 'The gateway refused the connection.');
+        fail(phase === 'open' ? t('transport.conn_closed') : t('transport.conn_refused'));
       };
       socket.onerror = () => {
-        fail('The gateway connection failed.');
+        fail(t('transport.conn_failed'));
       };
       handshakeTimer = window.setTimeout(() => {
-        fail('The gateway handshake took too long.');
+        fail(t('transport.handshake_slow'));
       }, GATEWAY_HANDSHAKE_TIMEOUT_MS);
     },
     sendFrame(frame: E2EEWireFrame): void {
@@ -199,7 +201,7 @@ export function createGatewayChannel(
       try {
         for (const piece of chunk(encodeWireFrame(frame), GATEWAY_MAX_CHUNK_BYTES)) socket.send(piece);
       } catch (error: unknown) {
-        fail(error instanceof Error && error.message ? error.message : 'The message could not be framed.');
+        fail(error instanceof Error && error.message ? error.message : t('transport.frame_failed'));
       }
     },
     close(): void {
