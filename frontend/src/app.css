@@ -1095,3 +1095,17 @@ textarea { min-height: 6.5rem; resize: vertical; }
 .agent-actions .button { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 /* A question answered from its card is shown whole. */
 .prompt-preview.prompt-full { display: block; }
+
+/* Fork: multi-column agent grids on desktop widths. The upstream list stays
+   single-column at any width, which wastes the desktop window this fork is
+   built for; mobile widths are untouched because these queries only match
+   viewports wider than any phone. */
+@media (min-width: 900px) {
+  .agent-list { max-width: 64rem; }
+  .agent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1400px) {
+  .agent-list { max-width: 84rem; }
+  .agent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workspace-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

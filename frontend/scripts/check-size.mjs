@@ -98,7 +98,11 @@ import { appScriptPattern, appStylePattern, releaseEntryPath } from './release-r
 // payload and its styles are inline so no admin CSS reaches app.css, but the
 // boot branch in main.ts still adds 444 B gzip to the single application
 // bundle every mobile user downloads. Includes 32 B for build drift.
-const limit = 178 * 1024 + 121;
+// Raised from 178 KiB + 121 B by 2,769 B for the Chinese-first locale
+// dictionaries (fork): translating the Home screen ships both the zh-CN and
+// en message tables in the application bundle, plus the desktop multi-column
+// media queries. Includes 32 B for build drift.
+const limit = 180 * 1024 + 874;
 const root = resolve(process.argv[2] || 'dist');
 const assetNames = await readdir(join(root, 'assets'));
 const appScript = assetNames.find((name) => appScriptPattern.test(name));

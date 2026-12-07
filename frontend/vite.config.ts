@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -113,7 +114,7 @@ function stableReleaseAssets(): Plugin {
 const devRuntime = process.env.HERDR_DEV_RUNTIME === '1';
 
 export default defineConfig({
-  plugins: [svelte(devRuntime ? { compilerOptions: { dev: true } } : {}), stableReleaseAssets()],
+  plugins: [tailwindcss(), svelte(devRuntime ? { compilerOptions: { dev: true } } : {}), stableReleaseAssets()],
   resolve: {
     alias: {
       $lib: fileURLToPath(new URL('./src/lib', import.meta.url)),

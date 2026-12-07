@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AppShell from './ui-next/AppShell.svelte';
   import { onMount, tick } from 'svelte';
   import { get } from 'svelte/store';
   import ActivityDetail from '$components/ActivityDetail.svelte';
@@ -431,7 +432,7 @@
 
 <svelte:document onclick={activateFileLink} onkeydown={activateFileLink} />
 
-<div class="app-shell">
+<AppShell>
   <header
     class="app-header"
     class:home-header={$currentView.view === 'agents'}
@@ -605,7 +606,7 @@
   {:else}
     <AgentList bind:workspaceDisclosure agents={$agents} workspaces={$workspaces} relays={$relays} connections={$connections} responding={$responding} onopen={openAgent} />
   {/if}
-</div>
+</AppShell>
 
 <AppDialog id="app-more" title="More" hideTitle bind:open={moreOpen} onDismiss={focusMore}>
   <div class="chrome-actions" {@attach keepMoreFocus}>

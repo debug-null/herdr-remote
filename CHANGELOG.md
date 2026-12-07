@@ -20,6 +20,25 @@ project follows [Semantic Versioning](https://semver.org/).
 - A lightweight i18n module (`frontend/src/lib/i18n`) with zh-CN as the default
   locale, English fallback and `{param}` interpolation, ready for incremental
   translation of management surfaces.
+- Opening the relay in a browser on the same computer now pairs silently: the
+  app exchanges a one-time invitation offered by `POST /api/admin/pairing-offer`
+  (same direct-loopback rules as the status endpoint) and connects without the
+  QR or setup-link ceremony. Tokenless relays skip the exchange and connect
+  over plaintext loopback directly.
+- The Home screen speaks Chinese by default: section headers, status words,
+  empty states and connection labels follow the browser language, with English
+  as the fallback. English copy is unchanged from upstream.
+- Agent cards use a multi-column grid on desktop widths — two columns from
+  900 px, three from 1400 px — instead of a single phone-width column. Phone
+  layouts are unchanged.
+
+### Fixed
+
+- Tokenless relays now default their allowed WebSocket origins to the loopback
+  origins of their own port, so the browser UI they serve can actually connect.
+  Previously a tokenless relay rejected every browser WebSocket because its
+  Origin was never on the empty allowlist, making the tokenless mode unusable
+  without manual `HERDR_ALLOWED_ORIGINS` configuration.
 
 ## [0.28.0] - 2026-11-30
 
