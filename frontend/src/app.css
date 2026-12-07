@@ -195,6 +195,15 @@ body[data-view='history'] .header-title span { color: var(--foreground); }
 .settings-search-status:empty { margin: 0; }
 .settings-filtered { display: none !important; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); margin-bottom: .9rem; padding: 1rem; }
+
+/* Wide settings: the full-width page reads better as a two-column card wall
+   than one 1700px line per field. Phones and narrow windows keep the stack. */
+@media (min-width: 1200px) {
+  .settings-page { align-items: start; display: grid; gap: .9rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-page > :not(.card) { grid-column: 1 / -1; margin-bottom: 0; }
+  .settings-page > .settings-search { max-width: 30rem; }
+  .settings-page .card { margin-bottom: 0; }
+}
 .card h3 { font-size: 1.05rem; font-weight: 500; margin: 0 0 .8rem; }
 .form-stack { display: flex; flex-direction: column; gap: .5rem; }
 .form-stack label, .field-label { font-size: .78rem; font-weight: 500; }
@@ -792,7 +801,7 @@ textarea { min-height: 6.5rem; resize: vertical; }
 .sr-only { height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 
-.workspace-grid { display: grid; gap: .65rem; }
+.workspace-grid { align-items: start; display: grid; gap: .65rem; }
 .workspace-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
 .working-workspace-card { border-color: color-mix(in srgb, var(--warning) 42%, var(--border)); }
 .workspace-card > summary { align-items: center; cursor: pointer; display: flex; gap: .7rem; list-style: none; padding: .8rem; }
