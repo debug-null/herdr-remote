@@ -609,7 +609,7 @@ import { i18n } from '$lib/i18n';
   {:else if !agents.length && !relays.length}
     <div class="empty-state">
       <span class="empty-icon" aria-hidden="true">🐑</span>
-      <h2>Herdr Mobile Relay</h2>
+      <h2>{$i18n('home.app_title')}</h2>
       <p>{$i18n('home.tagline')}</p>
       <ol>
         <li>{$i18n('home.setup_step1')}</li>

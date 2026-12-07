@@ -57,14 +57,16 @@
       <div class="shell-relay-status" role="status">
         <Satellite size={14} strokeWidth={1.75} aria-hidden="true" />
         <span class="shell-relay-text">
-          {$i18n('shell.relays', { connected: connectedCount, total: relayCount })}
+          {relayCount ? $i18n('shell.relays', { connected: connectedCount, total: relayCount }) : $i18n('shell.relays_empty')}
         </span>
-        <span
-          class="shell-relay-dot"
-          class:ok={connectedCount > 0 && connectedCount === relayCount}
-          class:warn={connectedCount > 0 && connectedCount < relayCount}
-          aria-hidden="true"
-        ></span>
+        {#if relayCount}
+          <span
+            class="shell-relay-dot"
+            class:ok={connectedCount > 0 && connectedCount === relayCount}
+            class:warn={connectedCount > 0 && connectedCount < relayCount}
+            aria-hidden="true"
+          ></span>
+        {/if}
       </div>
     </div>
   </aside>
