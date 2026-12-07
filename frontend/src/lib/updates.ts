@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { get, writable } from 'svelte/store';
 import { APP_ASSET_VERSION, APP_BUILD_ID, APP_VERSION } from './config';
 import { reloadRisk, reloadRiskMessage, type ReloadRisk } from './reload-guard';
@@ -271,7 +272,7 @@ export async function checkAppUpdate(
         ...get(appUpdateStatus),
         state: 'failed',
         checkedAt: now,
-        error: error instanceof Error ? error.message : 'Could not check the app version',
+        error: error instanceof Error ? error.message : t('update.check_version_failed'),
       };
       appUpdateStatus.set(status);
       return status;
@@ -294,7 +295,7 @@ export function initializeAppUpdates(): () => void {
   const requiredAssetChange = (event?: Event) => {
     const dataset = document.documentElement.dataset;
     if (event?.type === 'error' || dataset.herdrLoadFailed || dataset.herdrLoadTimedOut) {
-      setPhoneUpdateError('The required app asset did not load. Use Load Update to try again.');
+      setPhoneUpdateError(t('update.asset_missing'));
       return false;
     }
     return acknowledgePhoneUpdate();
@@ -820,13 +821,13 @@ function resumePendingPhoneUpdate(): void {
   if (!plan?.phoneAppRequired || plan.phoneState === 'failed') return;
   const dataset = document.documentElement.dataset;
   if (dataset.herdrLoadTimedOut) {
-    setPhoneUpdateError('The required app asset did not load. Use Load Update to try again.');
+    setPhoneUpdateError(t('update.asset_missing'));
     return;
   }
   if (requiredAssetPending()) return;
   const target = plan.phoneTarget;
   if (!target) {
-    setPhoneUpdateError('The pending phone app target is missing. Use Load Update to start it again.');
+    setPhoneUpdateError(t('update.target_missing'));
     return;
   }
   if (plan.phoneReloadAttempts >= MAX_AUTOMATIC_RELOAD_ATTEMPTS) {
@@ -866,7 +867,7 @@ export function setPhoneUpdateError(error: unknown): void {
     ...plan,
     phoneState: 'failed',
     phoneAcknowledged: false,
-    phoneError: error instanceof Error ? error.message : String(error || 'Phone app failed to load'),
+    phoneError: error instanceof Error ? error.message : String(error || t('update.phone_load_failed')),
   });
 }
 
@@ -925,7 +926,7 @@ export function setUpdateProgressError(relayId: string, error: unknown): void {
     ...plan,
     errors: {
       ...plan.errors,
-      [relayId]: error instanceof Error ? error.message : String(error || 'Update command failed'),
+      [relayId]: error instanceof Error ? error.message : String(error || t('update.command_failed')),
     },
   });
 }
@@ -940,7 +941,7 @@ export function clearUpdateProgress(): void {
   }
 }
 
-export const MANUAL_UPDATE_LABEL = 'Manual update required';
+
 
 type ProgressTone = 'pending' | 'active' | 'success' | 'danger';
 
@@ -950,17 +951,17 @@ interface RelayUpdateProgressText {
   score: number;
 }
 
-const RELAY_UPDATE_PROGRESS: Partial<Record<RelayUpdateState, RelayUpdateProgressText>> = {
-  checking: { label: 'Checking release…', detail: 'Looking for the exact verified target.', score: .05 },
-  scheduled: { label: 'Update scheduled…', detail: 'The background update worker is starting.', score: .1 },
-  preparing: { label: 'Verifying release…', detail: 'Downloading and checking the signed release bundle.', score: .25 },
-  deploying_app: { label: 'Publishing phone app…', detail: 'Waiting for the app origin to serve the verified bundle.', score: .45 },
-  installing: { label: 'Installing relay…', detail: 'Running agents and saved configuration remain intact.', score: .65 },
-  restarting: { label: 'Restarting relay…', detail: 'The phone connection may briefly disconnect.', score: .85 },
-};
+function relayUpdateProgressText(): Partial<Record<RelayUpdateState, RelayUpdateProgressText>> { return {
+  checking: { label: t('update.phase_checking'), detail: t('update.phase_checking_detail'), score: .05 },
+  scheduled: { label: t('update.phase_scheduled'), detail: t('update.phase_scheduled_detail'), score: .1 },
+  preparing: { label: t('update.phase_preparing'), detail: t('update.phase_preparing_detail'), score: .25 },
+  deploying_app: { label: t('update.phase_deploying'), detail: t('update.phase_deploying_detail'), score: .45 },
+  installing: { label: t('update.phase_installing'), detail: t('update.phase_installing_detail'), score: .65 },
+  restarting: { label: t('update.phase_restarting'), detail: t('update.phase_restarting_detail'), score: .85 },
+}; }
 
 export function relayUpdateRunning(state: RelayUpdateState): boolean {
-  return state !== 'checking' && Boolean(RELAY_UPDATE_PROGRESS[state]);
+  return state !== 'checking' && Boolean(relayUpdateProgressText()[state]);
 }
 
 export interface RelayProgressRow {
@@ -1001,7 +1002,7 @@ export function relayProgress(
     return {
       ...base,
       label: `Updated to v${connection?.releaseVersion || currentPlan.targetVersion}`,
-      detail: 'This relay is ready.',
+      detail: t('update.relay_ready'),
       tone: 'success',
       score: 1,
       canStart: false,
@@ -1013,9 +1014,9 @@ export function relayProgress(
     const manual = Boolean(connection && relayNeedsManualBootstrap(connection));
     return {
       ...base,
-      label: manual ? MANUAL_UPDATE_LABEL : 'Update could not start',
+      label: manual ? t('update.manual_label') : t('update.could_not_start'),
       detail: manual
-        ? 'Run the one-time Terminal command below to restart the relay and enable phone-driven updates.'
+        ? t('update.manual_bootstrap_hint')
         : clientError,
       tone: 'danger',
       score: 0,
@@ -1026,12 +1027,12 @@ export function relayProgress(
   const started = currentPlan.startedRelayIds.includes(relayId);
   if (!connection || connection.status !== 'connected') {
     if (started && timestamp - (currentPlan.relayStartedAt[relayId] || currentPlan.startedAt) < RELAY_OPERATION_TIMEOUT_MS) {
-      return { ...base, label: 'Waiting for relay to reconnect…', detail: 'The connection normally returns after the service restarts.', tone: 'active', score: .85, canStart: false, manual: false };
+      return { ...base, label: t('update.waiting_reconnect'), detail: t('update.waiting_reconnect_detail'), tone: 'active', score: .85, canStart: false, manual: false };
     }
     return {
       ...base,
-      label: started ? 'Relay did not reconnect' : 'Relay unavailable',
-      detail: started ? 'Check the relay service on this computer, then close this screen.' : 'Connect this relay before updating it.',
+      label: started ? t('update.not_reconnected') : t('update.relay_unavailable'),
+      detail: started ? t('update.check_service') : t('update.connect_first'),
       tone: started ? 'danger' : 'pending',
       score: 0,
       canStart: false,
@@ -1041,8 +1042,8 @@ export function relayProgress(
   if (relayNeedsManualBootstrap(connection)) {
     return {
       ...base,
-      label: MANUAL_UPDATE_LABEL,
-      detail: 'Run the one-time Terminal command below to restart the relay and enable phone-driven updates.',
+      label: t('update.manual_label'),
+      detail: t('update.manual_bootstrap_hint'),
       tone: 'danger',
       score: 0,
       canStart: false,
@@ -1051,23 +1052,23 @@ export function relayProgress(
   }
   const update = connection.update;
   if (update.state === 'failed') {
-    return { ...base, label: 'Update failed', detail: update.error || 'The relay reported an update failure.', tone: 'danger', score: 0, canStart: true, manual: false };
+    return { ...base, label: t('update.failed'), detail: update.error || t('update.failed_detail'), tone: 'danger', score: 0, canStart: true, manual: false };
   }
   if (update.state === 'blocked') {
-    return { ...base, label: 'Update blocked', detail: update.reason || 'This update needs attention before it can continue.', tone: 'danger', score: 0, canStart: false, manual: false };
+    return { ...base, label: t('update.blocked'), detail: update.reason || t('update.blocked_detail'), tone: 'danger', score: 0, canStart: false, manual: false };
   }
-  const activeText = RELAY_UPDATE_PROGRESS[update.state];
+  const activeText = relayUpdateProgressText()[update.state];
   if (activeText) {
     return { ...base, ...activeText, tone: 'active', canStart: false, manual: false };
   }
   if (update.state === 'available' && update.available_version === currentPlan.targetVersion && update.can_install) {
     if (started && updateProgressRelayStartedThisSession(relayId)) {
-      return { ...base, label: 'Starting update…', detail: 'Sending the verified target to this relay.', tone: 'active', score: .05, canStart: false, manual: false };
+      return { ...base, label: t('update.starting'), detail: t('update.starting_detail'), tone: 'active', score: .05, canStart: false, manual: false };
     }
     return {
       ...base,
       label: started ? `Ready to retry v${currentPlan.targetVersion}` : `Ready for v${currentPlan.targetVersion}`,
-      detail: started ? 'The previous phone session did not finish sending this update; retrying is safe.' : 'Start this relay when the current relay is ready.',
+      detail: started ? t('update.retry_safe') : t('update.start_when_ready'),
       tone: 'pending',
       score: started ? .05 : 0,
       canStart: true,
@@ -1075,15 +1076,15 @@ export function relayProgress(
     };
   }
   if (update.state === 'available') {
-    return { ...base, label: 'Different update advertised', detail: update.reason || `This relay does not currently offer v${currentPlan.targetVersion}.`, tone: 'danger', score: 0, canStart: false, manual: false };
+    return { ...base, label: t('update.different_advertised'), detail: update.reason || t('update.not_offering', { version: currentPlan.targetVersion }), tone: 'danger', score: 0, canStart: false, manual: false };
   }
   if (started) {
-    return { ...base, label: 'Checking release…', detail: `Confirming that v${currentPlan.targetVersion} is available for this relay.`, tone: 'active', score: .05, canStart: false, manual: false };
+    return { ...base, label: t('update.phase_checking'), detail: t('update.confirming_available', { version: currentPlan.targetVersion }), tone: 'active', score: .05, canStart: false, manual: false };
   }
   return {
     ...base,
     label: `Waiting for v${currentPlan.targetVersion}`,
-    detail: 'Herdr will verify and start this relay automatically when its turn begins.',
+    detail: t('update.auto_when_turn'),
     tone: 'pending',
     score: 0,
     canStart: true,
@@ -1100,44 +1101,44 @@ export function appProgress(
   const target = currentPlan.phoneTarget;
   const acknowledged = currentPlan.phoneAcknowledged && phoneTargetMatchesCurrent(target);
   if (acknowledged) {
-    return { label: `Phone app v${currentApp.currentVersion} loaded`, detail: 'The new bundle initialized and acknowledged its verified build identity.', tone: 'success', score: 1 };
+    return { label: t('update.phone_loaded', { version: currentApp.currentVersion }), detail: t('update.phone_loaded_detail'), tone: 'success', score: 1 };
   }
   if (currentPlan.phoneState === 'failed' || currentPlan.phoneError) {
-    return { label: 'Phone app failed to load', detail: currentPlan.phoneError || 'The new bundle did not acknowledge its expected build identity.', tone: 'danger', score: 0 };
+    return { label: t('update.phone_failed'), detail: currentPlan.phoneError || t('update.phone_failed_detail'), tone: 'danger', score: 0 };
   }
   if (currentPlan.appRelayId && currentPlan.errors[currentPlan.appRelayId]) {
-    return { label: 'Phone app deployment could not start', detail: currentPlan.errors[currentPlan.appRelayId], tone: 'danger', score: 0 };
+    return { label: t('update.deploy_cant_start'), detail: currentPlan.errors[currentPlan.appRelayId], tone: 'danger', score: 0 };
   }
   const owner = currentPlan.appRelayId ? currentConnections.get(currentPlan.appRelayId) : undefined;
   if (owner?.appDeploy.state === 'failed') {
-    return { label: 'Phone app deployment failed', detail: owner.appDeploy.error || 'The public app could not be verified.', tone: 'danger', score: 0 };
+    return { label: t('update.deploy_failed'), detail: owner.appDeploy.error || t('update.deploy_verify_failed'), tone: 'danger', score: 0 };
   }
   if (owner?.update.state === 'failed' && owner.appDeploy.state !== 'succeeded') {
-    return { label: 'Phone app deployment failed', detail: owner.update.error || 'The update stopped before publishing the app.', tone: 'danger', score: 0 };
+    return { label: t('update.deploy_failed'), detail: owner.update.error || t('update.stopped_before_publish'), tone: 'danger', score: 0 };
   }
   if (owner?.appDeploy.state === 'succeeded' || currentApp.deployedVersion === currentPlan.targetVersion) {
-    return { label: 'Loading updated phone app…', detail: 'The verified bundle is public. This page will acknowledge it only after initialization.', tone: 'active', score: .85 };
+    return { label: t('update.loading_phone'), detail: t('update.loading_phone_detail'), tone: 'active', score: .85 };
   }
-  return { label: 'Publishing phone app…', detail: 'The release is being published before the phone can load it.', tone: 'active', score: .4 };
+  return { label: t('update.publishing'), detail: t('update.publishing_detail'), tone: 'active', score: .4 };
 }
 
 export function relayUpdateMeta(connection?: RelayConnectionView) {
   if (!connection || connection.status !== 'connected') {
     return {
-      label: 'Update status unavailable',
-      detail: 'Connect this relay to check its version.',
+      label: t('update.status_unavailable'),
+      detail: t('update.connect_to_check'),
       warning: false,
     };
   }
   if (relayNeedsManualBootstrap(connection)) {
     return {
-      label: MANUAL_UPDATE_LABEL,
-      detail: 'Open Update Help for the one-time Terminal bootstrap.',
+      label: t('update.manual_label'),
+      detail: t('update.open_help'),
       warning: true,
     };
   }
   const update = connection.update;
-  if (update.state === 'checking') return { label: 'Checking for updates…', detail: '', warning: false };
+  if (update.state === 'checking') return { label: t('update.checking_updates'), detail: '', warning: false };
   if (update.state === 'available') {
     return {
       label: `Update v${update.available_version} available`,
@@ -1147,25 +1148,25 @@ export function relayUpdateMeta(connection?: RelayConnectionView) {
   }
   if (update.state === 'blocked') {
     return {
-      label: `Update v${update.available_version} needs attention`,
+      label: t('update.version_needs_attention', { version: update.available_version }),
       detail: update.reason,
       warning: true,
     };
   }
   if (relayUpdateRunning(update.state)) {
-    const { label, detail } = RELAY_UPDATE_PROGRESS[update.state]!;
+    const { label, detail } = relayUpdateProgressText()[update.state]!;
     return { label, detail, warning: true };
   }
   if (update.state === 'succeeded') {
-    return { label: 'Update installed', detail: `Running v${update.current_version}`, warning: false };
+    return { label: t('update.installed'), detail: t('update.running_version', { version: update.current_version }), warning: false };
   }
   if (update.state === 'failed') {
-    return { label: 'Update operation failed', detail: update.error, warning: true };
+    return { label: t('update.operation_failed'), detail: update.error, warning: true };
   }
   const checked = update.checked_at
-    ? `Checked ${new Date(update.checked_at * 1_000).toLocaleString()}`
-    : 'Update check pending';
-  return { label: 'Up to date', detail: checked, warning: false };
+    ? t('update.checked_time', { time: new Date(update.checked_at * 1_000).toLocaleString() })
+    : t('update.check_pending');
+  return { label: t('update.up_to_date'), detail: checked, warning: false };
 }
 
 export type SafeUpdateAction =
