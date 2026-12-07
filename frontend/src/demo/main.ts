@@ -26,7 +26,7 @@ Object.defineProperties(window, {
   localStorage: { configurable: true, value: memoryStorage({
     herdr_relays: JSON.stringify(relays),
     herdr_device_auth_v1: JSON.stringify({ version: 1, relays: credentials }),
-    herdr_theme: 'nord',
+    herdr_theme: 'dark',
     herdr_terminal_font_size: 'compact',
     herdr_home_workspace_layout: 'mixed',
     herdr_speech_enabled: 'false',

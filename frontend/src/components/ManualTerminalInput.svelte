@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import Button from '$components/ui/Button.svelte';
   import { relayStore } from '$lib/store';
@@ -77,43 +78,43 @@
         if (!enter && text === submitted) text = '';
         const message = keyResultMessage?.(result);
         feedback = enter
-          ? `Enter delivered.${message ? ` ${message}` : ''}`
-          : 'Text delivered; Enter not sent.';
+          ? `${$i18n('terminal.enter_delivered')}${message ? ` ${message}` : ''}`
+          : $i18n('terminal.text_delivered_no_enter');
       }
     } catch (error) {
       unconfirmed = !dispatchFlag(error, 'not_started');
-      if (mounted) feedback = 'Delivery could not be confirmed.';
+      if (mounted) feedback = $i18n('terminal.delivery_unconfirmed');
     } finally {
       attempt.finish(unconfirmed);
     }
   }
 </script>
 
-<section hidden={!active} aria-label="Keyboard">
-  <p id="terminal-input-effect" class="hint">Writes to the terminal’s currently focused control. Characters may act as hotkeys or filters, including in approval menus. Focus can change on the computer. Nothing here is saved on this phone.</p>
+<section hidden={!active} aria-label={$i18n('common.keyboard')}>
+  <p id="terminal-input-effect" class="hint">{$i18n('terminal.write_hint')}</p>
   <details>
-    <summary>Current terminal context</summary>
-    <pre style="max-height:12rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">{frame ? stripAnsi(frame.content).slice(-12_000) : 'Waiting for terminal context…'}</pre>
+    <summary>{$i18n('terminal.current_context')}</summary>
+    <pre style="max-height:12rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">{frame ? stripAnsi(frame.content).slice(-12_000) : $i18n('terminal.waiting_context')}</pre>
   </details>
   <label>
-    Terminal text
+    {$i18n('terminal.text')}
     <input bind:this={input} aria-describedby="terminal-input-effect" style="width:100%;min-height:44px" type={masked ? 'password' : 'text'} bind:value={text} autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
       onpaste={paste}
-      onbeforeinput={(event) => { if (event.data && terminalTextError(event.data)) { event.preventDefault(); feedback = 'Use one line without control characters. Send Enter separately.'; } }}
+      onbeforeinput={(event) => { if (event.data && terminalTextError(event.data)) { event.preventDefault(); feedback = $i18n('terminal.one_line_hint'); } }}
       onkeydown={(event) => { if (event.key === 'Enter') event.preventDefault(); }} />
   </label>
-  {#if masked}<p class="hint">Input visibility is hidden or unknown; text is masked and transient.</p>{/if}
+  {#if masked}<p class="hint">{$i18n('terminal.visibility_hidden')}</p>{/if}
   <div class="quick-actions">
-    <Button disabled={disabled || !text} onclick={() => send()}>Send text</Button>
-    <Button disabled={disabled} onclick={() => send(true)}>Enter</Button>
-    <Button variant="secondary" disabled={sending} onclick={leave}>Close</Button>
+    <Button disabled={disabled || !text} onclick={() => send()}>{$i18n('terminal.send_text')}</Button>
+    <Button disabled={disabled} onclick={() => send(true)}>{$i18n('terminal.enter')}</Button>
+    <Button variant="secondary" disabled={sending} onclick={leave}>{$i18n('common.close')}</Button>
   </div>
   {#if !connection?.capabilities.includes('manual_terminal_input')}
-    <p role="status">This relay does not support manual terminal text. No fallback command will be used.</p>
-  {:else if !ready}<p role="status">Sending needs a connected controller and fresh exact-target terminal context. Wait for a fresh frame after reconnecting or unlocking.</p>{/if}
+    <p role="status">{$i18n('terminal.manual_unsupported')}</p>
+  {:else if !ready}<p role="status">{$i18n('terminal.fresh_context_needed')}</p>{/if}
   {#if uncertain}
-    <p role="alert">Delivery is uncertain. No retry or Enter was sent automatically. Check the terminal before continuing.</p>
-    <Button variant="secondary" disabled={!ready || !delivery.canInspect(frame?.readStartedAt)} onclick={() => { if (ready && delivery.inspect(frame?.readStartedAt)) feedback = ''; }}>I checked the terminal</Button>
+    <p role="alert">{$i18n('terminal.delivery_uncertain')}</p>
+    <Button variant="secondary" disabled={!ready || !delivery.canInspect(frame?.readStartedAt)} onclick={() => { if (ready && delivery.inspect(frame?.readStartedAt)) feedback = ''; }}>{$i18n('terminal.checked')}</Button>
   {/if}
   {#if feedback}<p role="status">{feedback}</p>{/if}
 </section>

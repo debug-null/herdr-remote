@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { base64Decode } from './base64url';
 import { get, writable } from 'svelte/store';
 
@@ -24,6 +25,8 @@ export const SPEECH_LANGUAGES = [
 export type SpeechState = 'off' | 'idle' | 'speaking' | 'error';
 
 export function speechLanguageLabel(code: string): string {
+  const localized = t(`speech.lang_${code}`);
+  if (localized !== `speech.lang_${code}`) return localized;
   return SPEECH_LANGUAGES.find((language) => language.code === code)?.label || code;
 }
 
@@ -204,7 +207,7 @@ export async function toggleSpeech(
   }
   const language = get(speechLanguage);
   if (!languages.includes(language)) {
-    onIssue(`This relay has no ${speechLanguageLabel(language)} voice; install a Piper voice for it on that computer.`);
+    onIssue(t('speech.no_voice', { language: speechLanguageLabel(language) }));
     return;
   }
   armSpeechKeepalive(onIssue);
@@ -212,7 +215,7 @@ export async function toggleSpeech(
   if (!speakViaRelay(text, send, onIssue)) {
     releaseSpeechKeepalive();
     if (typeof source !== 'string' && !text.trim()) {
-      onIssue(failure || 'No completed agent response is available to read aloud.');
+      onIssue(failure || t('speech.nothing_to_read'));
     }
   }
 }

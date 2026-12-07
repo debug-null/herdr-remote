@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import Button from '$components/ui/Button.svelte';
   import { attachmentIssueText, type AttachmentBatchSnapshot } from '$lib/attachments';
 
@@ -23,7 +24,7 @@
   }
 </script>
 
-<section class="attachment-progress" aria-label="Attachment upload" aria-busy={snapshot.uploading}>
+<section class="attachment-progress" aria-label={$i18n('attachments.upload')} aria-busy={snapshot.uploading}>
   <ul>
     {#each snapshot.items as item (item.clientId)}
       <li>
@@ -37,11 +38,11 @@
     {/each}
   </ul>
   {#if snapshot.uploading}
-    <Button variant="secondary" size="sm" onclick={() => void oncancel()}>Cancel upload</Button>
+    <Button variant="secondary" size="sm" onclick={() => void oncancel()}>{$i18n('attachments.cancel_upload')}</Button>
   {:else if snapshot.items.some((item) => item.state === 'interrupted')}
     <div class="attachment-actions">
-      <Button size="sm" disabled={restartDisabled} onclick={() => void onrestart()}>Restart interrupted files</Button>
-      <Button variant="secondary" size="sm" onclick={() => void oncancel()}>Discard upload</Button>
+      <Button size="sm" disabled={restartDisabled} onclick={() => void onrestart()}>{$i18n('attachments.restart_interrupted')}</Button>
+      <Button variant="secondary" size="sm" onclick={() => void oncancel()}>{$i18n('attachments.discard_upload')}</Button>
     </div>
   {/if}
 </section>

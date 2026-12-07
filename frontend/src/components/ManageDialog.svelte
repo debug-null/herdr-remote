@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { tick } from 'svelte';
   import AppDialog from '$components/ui/AppDialog.svelte';
   import Button from '$components/ui/Button.svelte';
@@ -101,14 +102,14 @@
     if (result === 'saved') return;
     select.value = previous;
     relayStore.showToast(result === 'invalid-target'
-      ? 'This pane does not have a stable identity yet.'
-      : 'Could not save this pane’s default view on this device.', true);
+      ? $i18n('manage.no_stable_identity')
+      : $i18n('manage.view_save_failed'), true);
   }
 
   function nextName(): string | null {
     const value = name.trim();
     if (!value) {
-      relayStore.showToast('Enter a new name.', true);
+      relayStore.showToast($i18n('manage.enter_name'), true);
       return null;
     }
     return value;
@@ -195,26 +196,26 @@
   }
 </script>
 
-<AppDialog id="manage-agent-dialog" bind:open title="Manage Agent" description={agent ? `${displayName(agent)} @${hostLabel(agent)}` : 'Agent unavailable'}>
+<AppDialog id="manage-agent-dialog" bind:open title={$i18n('manage.title')} description={agent ? `${displayName(agent)} @${hostLabel(agent)}` : $i18n('manage.agent_unavailable')}>
   {#if renameMode}
     <form class="form-stack" onsubmit={(event) => {
       event.preventDefault();
       if (renameMode === 'tab') void renameTab();
       else void renameSession();
     }}>
-      <label for="manage-name">New {renameMode} name</label>
+      <label for="manage-name">{$i18n('manage.new_name', { kind: $i18n(renameMode === 'tab' ? 'manage.kind_tab' : 'manage.kind_session') })}</label>
       <input bind:this={nameInput} id="manage-name" bind:value={name} required autocomplete="off" />
       <div class="dialog-actions">
-        <Button type="submit" disabled={busy || readOnly}>Rename</Button>
-        <Button variant="ghost" disabled={busy} onclick={cancelRename}>Cancel</Button>
+        <Button type="submit" disabled={busy || readOnly}>{$i18n('common.rename')}</Button>
+        <Button variant="ghost" disabled={busy} onclick={cancelRename}>{$i18n('common.cancel')}</Button>
       </div>
     </form>
   {:else if confirming}
     <div bind:this={confirmPanel} class="form-stack">
       <p class="warning" role="alert">
         {confirming === 'stop'
-          ? 'Stop this agent? Its pane closes on the computer.'
-          : 'Clear this agent? A fresh agent starts in the same working directory.'}
+          ? $i18n('manage.stop_confirm')
+          : $i18n('manage.clear_confirm')}
       </p>
       <div class="dialog-actions">
         <Button
@@ -222,14 +223,14 @@
           disabled={busy || readOnly}
           onclick={confirming === 'stop' ? stopAgent : clearAgent}
         >{confirming === 'stop' ? 'Confirm Stop' : 'Confirm Clear'}</Button>
-        <Button variant="ghost" data-confirm-cancel="true" disabled={busy} onclick={cancelConfirm}>Cancel</Button>
+        <Button variant="ghost" data-confirm-cancel="true" disabled={busy} onclick={cancelConfirm}>{$i18n('common.cancel')}</Button>
       </div>
     </div>
   {:else}
     <ManageKeyRow>
       {#snippet children(editKeyRow)}
         <div bind:this={actionMenu} class="form-stack">
-          <label for="pane-default-view">Default View</label>
+          <label for="pane-default-view">{$i18n('settings.default_view')}</label>
           <select
             id="pane-default-view"
             aria-describedby="pane-default-view-help"
@@ -238,8 +239,8 @@
             onchange={changePaneView}
           >
             <option value="default">{inheritedPaneViewLabel}</option>
-            <option value="terminal">Terminal</option>
-            <option value="conversation">Conversation</option>
+            <option value="terminal">{$i18n('common.terminal')}</option>
+            <option value="conversation">{$i18n('common.conversation')}</option>
           </select>
           <p id="pane-default-view-help" class="hint">
             {#if panePreferenceKey}
@@ -250,17 +251,17 @@
           </p>
           <div class="dialog-actions">
             {#if capabilities.includes('tab_rename')}
-              <Button data-rename-action="tab" disabled={busy || readOnly} onclick={() => beginRename('tab')}>Rename Tab</Button>
+              <Button data-rename-action="tab" disabled={busy || readOnly} onclick={() => beginRename('tab')}>{$i18n('manage.rename_tab')}</Button>
             {/if}
             {#if sessionRenameAvailable}
-              <Button data-rename-action="session" variant="secondary" disabled={busy || readOnly} onclick={() => beginRename('session')}>Rename Session</Button>
+              <Button data-rename-action="session" variant="secondary" disabled={busy || readOnly} onclick={() => beginRename('session')}>{$i18n('manage.rename_session')}</Button>
             {/if}
             {#if capabilities.includes('agent_launch')}
-              <Button data-confirm-action="clear" variant="secondary" disabled={busy || readOnly} onclick={clearAgent}>Clear Agent</Button>
+              <Button data-confirm-action="clear" variant="secondary" disabled={busy || readOnly} onclick={clearAgent}>{$i18n('manage.clear_agent')}</Button>
             {/if}
-            <Button data-confirm-action="stop" variant="danger" disabled={busy || readOnly} onclick={stopAgent}>Stop Agent</Button>
+            <Button data-confirm-action="stop" variant="danger" disabled={busy || readOnly} onclick={stopAgent}>{$i18n('manage.stop_agent')}</Button>
             {@render editKeyRow()}
-            <Button variant="ghost" disabled={busy} onclick={() => { open = false; }}>Close</Button>
+            <Button variant="ghost" disabled={busy} onclick={() => { open = false; }}>{$i18n('common.close')}</Button>
           </div>
         </div>
       {/snippet}

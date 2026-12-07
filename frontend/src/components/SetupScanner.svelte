@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { decodeQR } from 'qr/decode.js';
   import AppDialog from '$components/ui/AppDialog.svelte';
   import { parseScannedSetupLink } from '$lib/setup-scan';
@@ -9,18 +10,18 @@
   let ready = $state(false);
   let cameraError = $state('');
   let refusal = $state('');
-  const startError = 'The camera could not be started. Close other apps that use it, then open the scanner again.';
+  const startError = () => $i18n('scan.camera_start_failed');
 
   function cameraErrorMessage(error: unknown): string {
     switch (error && typeof error === 'object' && 'name' in error ? error.name : '') {
       case 'NotAllowedError':
       case 'SecurityError':
-        return 'Camera access was denied. Allow the camera for this app in your browser or system settings, then open the scanner again.';
+        return $i18n('scan.camera_denied');
       case 'NotFoundError':
       case 'OverconstrainedError':
-        return 'No camera was found on this device.';
+        return $i18n('scan.no_camera');
       default:
-        return startError;
+        return startError();
     }
   }
 
@@ -44,7 +45,7 @@
     }
 
     function trackEnded() {
-      cameraError = startError;
+      cameraError = startError();
       stop();
     }
 
@@ -82,16 +83,16 @@
           close();
           return;
         }
-        refusal = result === 'not-setup' ? 'This is not a Herdr setup code.'
-          : result === 'expired' ? 'This invitation has expired. Create a new one and scan it.'
-            : 'This code could not be used. Print or create a new one and scan it.';
+        refusal = result === 'not-setup' ? $i18n('scan.not_setup')
+          : result === 'expired' ? $i18n('scan.expired')
+            : $i18n('scan.code_invalid');
       }
       timer = setTimeout(() => scan(context), 200);
     }
 
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
-        cameraError = 'This browser cannot use the camera here.';
+        cameraError = $i18n('scan.camera_unavailable');
         return;
       }
       try {
@@ -138,13 +139,13 @@
   });
 </script>
 
-<AppDialog id="setup-scanner" bind:open title="Scan Setup Code" description="Add a computer using its setup QR code.">
-  <video bind:this={video} hidden={Boolean(cameraError)} playsinline muted autoplay aria-label="Camera preview" style="width:100%;aspect-ratio:1;object-fit:cover;background:black"></video>
+<AppDialog id="setup-scanner" bind:open title={$i18n('scan.setup_code')} description={$i18n('scan.setup_desc')}>
+  <video bind:this={video} hidden={Boolean(cameraError)} playsinline muted autoplay aria-label={$i18n('scan.camera_preview')} style="width:100%;aspect-ratio:1;object-fit:cover;background:black"></video>
   <p class="hint" role="status">
     {#if !cameraError}{ready ? 'Point the camera at the QR code shown on your computer.' : 'Starting camera…'}{/if}
   </p>
   <p class="error" role="alert">
     {#if cameraError}{cameraError}<br />You can still open the setup link, or add the relay in Settings.{:else}{refusal}{/if}
   </p>
-  <button type="button" class="button button-secondary" onclick={() => { open = false; }}>Cancel</button>
+  <button type="button" class="button button-secondary" onclick={() => { open = false; }}>{$i18n('common.cancel')}</button>
 </AppDialog>

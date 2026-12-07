@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import CodeTokens from '$components/CodeTokens.svelte';
   import { fileLanguage, fitsSyntaxBudget, loadCodeColours, type LoadSyntax, type ScanCode } from '$lib/code-reading';
   import ToolPayload from '$components/ToolPayload.svelte';
@@ -15,7 +16,7 @@
   } = $props();
 
   let open = $state(false);
-  const label = $derived(diff?.kind === 'write' ? 'Written content' : 'Requested change');
+  const label = $derived(diff?.kind === 'write' ? $i18n('message.written_content') : $i18n('message.requested_change'));
   const fileName = $derived(diff?.path.split(/[\\/]/u).pop() || diff?.path);
 
   function preserveToolState(node: HTMLDetailsElement, initial: { state: ConversationMessageViewState; key: string }) {
@@ -62,7 +63,7 @@
       <span class="sr-only">{diff.added} {diff.added === 1 ? 'line' : 'lines'} added, {diff.removed} {diff.removed === 1 ? 'line' : 'lines'} removed</span>
     {/if}
     <small>{tool.state || (tool.error ? 'failed' : tool.output ? 'completed' : 'called')}</small>
-    {#if tool.parentId}<small>nested tool</small>{/if}
+    {#if tool.parentId}<small>{$i18n('message.nested_tool')}</small>{/if}
   </summary>
   <div class="conversation-tool-detail">
     {#if diff}
@@ -71,18 +72,18 @@
           <p class="edit-path">{diff.path}</p>
           <h4>{label}</h4>
           <pre aria-label={label} bind:this={preview}>{#each rows as { row, sign, tone, tokens }, index (index)}<span class={`workspace-diff-line ${tone}`}>{#if tokens}{sign}<CodeTokens {tokens} />{:else}{row}{/if}</span>{/each}</pre>
-          {#if diff.truncated}<p>Diff truncated</p>{/if}
+          {#if diff.truncated}<p>{$i18n('message.diff_truncated')}</p>{/if}
         </section>
       {/if}
     {:else if tool.input}
-      <ToolPayload label="Input" raw={tool.input} />
+      <ToolPayload label={$i18n('message.input')} raw={tool.input} />
     {/if}
     {#if tool.output}
-      <ToolPayload label="Output" raw={tool.output} />
+      <ToolPayload label={$i18n('message.output')} raw={tool.output} />
     {:else}
-      <p>{tool.state === 'running' ? 'Waiting for tool output…' : 'No output was captured in this session log.'}</p>
+      <p>{tool.state === 'running' ? $i18n('message.waiting_output') : $i18n('message.no_output')}</p>
     {/if}
-    {#if tool.truncated}<p>Tool detail was truncated by the relay.</p>{/if}
+    {#if tool.truncated}<p>{$i18n('message.tool_truncated')}</p>{/if}
   </div>
 </details>
 

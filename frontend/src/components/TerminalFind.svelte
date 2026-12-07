@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onMount, tick, untrack } from 'svelte';
   import Button from '$components/ui/Button.svelte';
   import {
@@ -206,13 +207,13 @@
 {/snippet}
 
 {#if findOpen}
-  <section class="terminal-find" aria-label="Find in terminal">
+  <section class="terminal-find" aria-label={$i18n('terminal.find')}>
     <input
       bind:this={findInputElement}
       bind:value={findQuery}
       type="search"
-      aria-label="Find in terminal output"
-      placeholder="Find in terminal"
+      aria-label={$i18n('terminal.find_output')}
+      placeholder={$i18n('terminal.find')}
       autocomplete="off"
       autocapitalize="none"
       spellcheck="false"
@@ -228,13 +229,13 @@
         {/if}
       </span>
     {/if}
-    <Button variant="secondary" size="sm" aria-label="Previous match" disabled={!terminalFind.matches.length} onclick={() => revealFindMatch(activeFindIndex - 1)}>
+    <Button variant="secondary" size="sm" aria-label={$i18n('terminal.previous_match')} disabled={!terminalFind.matches.length} onclick={() => revealFindMatch(activeFindIndex - 1)}>
       {@render findPreviousIcon()}
     </Button>
-    <Button variant="secondary" size="sm" aria-label="Next match" disabled={!terminalFind.matches.length} onclick={() => revealFindMatch(activeFindIndex + 1)}>
+    <Button variant="secondary" size="sm" aria-label={$i18n('terminal.next_match')} disabled={!terminalFind.matches.length} onclick={() => revealFindMatch(activeFindIndex + 1)}>
       {@render findNextIcon()}
     </Button>
-    <Button variant="ghost" size="sm" aria-label="Close find" onclick={closeTerminalFind}>
+    <Button variant="ghost" size="sm" aria-label={$i18n('terminal.close_find')} onclick={closeTerminalFind}>
       {@render findCloseIcon()}
     </Button>
   </section>

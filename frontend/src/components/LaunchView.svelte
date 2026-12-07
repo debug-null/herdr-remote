@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onDestroy, untrack } from 'svelte';
   import { createDirectoryLoader } from '$lib/directory-loader';
   import DirectoryPicker from '$components/DirectoryPicker.svelte';
@@ -85,10 +86,10 @@
   // and leave the option values alone, so the payload stays a plain
   // "empty means omit" check.
   function hermesProfileLabel(name: string): string {
-    if (name === '') return 'Use my usual setup';
+    if (name === '') return $i18n('launch.usual_setup');
     // Hermes lets the user give the root profile a display name, so the id
     // stays visible for anyone who knows it by `default`.
-    if (name === 'default') return 'Main profile (default)';
+    if (name === 'default') return $i18n('launch.main_profile');
     return name;
   }
 
@@ -206,39 +207,39 @@
 </script>
 
 <main class="page launch-page" aria-labelledby="launch-title">
-  <h2 id="launch-title">Start Agent</h2>
+  <h2 id="launch-title">{$i18n('launch.start_agent')}</h2>
   <Card>
     <form class="form-stack" onfocusin={closeDirectoryForOtherField} onsubmit={submit}>
-      <label for="launch-relay">Computer</label>
+      <label for="launch-relay">{$i18n('launch.computer')}</label>
       <select id="launch-relay" bind:value={relayId} onchange={() => { requestedRelayPending = false; }} required>
-        {#if !connectedRelays.length}<option value="">No ready relays</option>{/if}
+        {#if !connectedRelays.length}<option value="">{$i18n('launch.no_ready_relays')}</option>{/if}
         {#each connectedRelays as relay (relay.id)}<option value={relay.id}>{relay.label}</option>{/each}
       </select>
       {#if unavailableRelays.length}
         <p class="warning" role="status">Agent inventory is unavailable on {unavailableRelays.map((relay) => relay.label).join(', ')}.</p>
       {/if}
-      {#if readOnly}<p class="warning" role="status">This paired device has read-only access to the selected relay.</p>{/if}
+      {#if readOnly}<p class="warning" role="status">{$i18n('launch.read_only')}</p>{/if}
       {#if targetWorkspace}
-        <p class="hint">New tab in workspace <strong>{targetWorkspace.label}</strong>.{launchWorkspaceSuffix}</p>
+        <p class="hint">{$i18n('launch.new_tab')} <strong>{targetWorkspace.label}</strong>.{launchWorkspaceSuffix}</p>
       {/if}
 
-      <label for="launch-profile">Agent</label>
+      <label for="launch-profile">{$i18n('launch.agent')}</label>
       <select id="launch-profile" bind:value={profileId} onchange={updateName} required>
-        {#if !profiles.length}<option value="">No agent profiles available</option>{/if}
+        {#if !profiles.length}<option value="">{$i18n('launch.no_profiles')}</option>{/if}
         {#each profiles as profile (profile.id)}<option value={profile.id}>{profile.label || profile.id}</option>{/each}
       </select>
 
       {#if isHermes}
-        <label for="launch-hermes-profile">Hermes profile</label>
+        <label for="launch-hermes-profile">{$i18n('launch.hermes_profile')}</label>
         <select id="launch-hermes-profile" bind:value={hermesProfile}>
           {#each hermesProfiles as p (p)}
             <option value={p}>{hermesProfileLabel(p)}</option>
           {/each}
         </select>
-        <p class="hint">Leave it on “Use my usual setup” and Hermes starts the profile it uses on your desktop, as set by <code>hermes profile use</code>. Pick a profile only if this agent should run somewhere else.</p>
+        <p class="hint">{$i18n('launch.hermes_prefix')} <code>hermes profile use</code>{$i18n('launch.hermes_suffix')}</p>
       {/if}
 
-      <span id="launch-cwd-label" class="field-label">Working Directory</span>
+      <span id="launch-cwd-label" class="field-label">{$i18n('launch.working_directory')}</span>
       <DirectoryPicker
         labelId="launch-cwd-label"
         bind:element={directoryBrowser}
@@ -251,21 +252,21 @@
         emptyNotice="This folder has no subdirectories. It remains selected."
       />
       {#if atHome}
-        <p id="launch-cwd-hint" class="hint" role="status">Agents cannot start in the home folder itself. Tap the folder above to pick a project folder.</p>
+        <p id="launch-cwd-hint" class="hint" role="status">{$i18n('launch.home_folder_error')}</p>
       {:else}
-        <p class="hint">The folder shown above is selected. Tap it to browse; use ↑ or Parent folder to go back.</p>
+        <p class="hint">{$i18n('launch.folder_selected')}</p>
       {/if}
 
-      <label for="launch-name">Name</label>
-      <input id="launch-name" bind:value={name} required maxlength="32" pattern={'[a-z][a-z0-9_-]{0,31}'} title="Start with a lowercase letter; use lowercase letters, numbers, underscores, or dashes." placeholder="project-codex" autocomplete="off" />
+      <label for="launch-name">{$i18n('common.name')}</label>
+      <input id="launch-name" bind:value={name} required maxlength="32" pattern={'[a-z][a-z0-9_-]{0,31}'} title={$i18n('launch.name_pattern')} placeholder="project-codex" autocomplete="off" />
 
-      <label for="launch-prompt">Initial task <span class="optional">(optional)</span></label>
-      <textarea id="launch-prompt" bind:value={prompt} maxlength="100000" placeholder="Describe the task to start…"></textarea>
+      <label for="launch-prompt">{$i18n('launch.initial_task')} <span class="optional">{$i18n('launch.optional')}</span></label>
+      <textarea id="launch-prompt" bind:value={prompt} maxlength="100000" placeholder={$i18n('launch.task_placeholder')}></textarea>
       <p class="hint">{launchTaskHint}</p>
-      <Button type="submit" aria-describedby={atHome ? 'launch-cwd-hint' : undefined} disabled={submitting || readOnly || atHome || connection?.directoryLoading || directoryRelayId !== relayId || !relayId || !profileId || !cwd || !name}>Start Agent</Button>
+      <Button type="submit" aria-describedby={atHome ? 'launch-cwd-hint' : undefined} disabled={submitting || readOnly || atHome || connection?.directoryLoading || directoryRelayId !== relayId || !relayId || !profileId || !cwd || !name}>{$i18n('launch.start_agent')}</Button>
       {#if status}
         <p class:error class="form-status" role="status">{status}</p>
-        <Button type="button" variant="secondary" onclick={viewAgents}>View agents</Button>
+        <Button type="button" variant="secondary" onclick={viewAgents}>{$i18n('launch.view_agents')}</Button>
       {/if}
     </form>
   </Card>

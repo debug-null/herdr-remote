@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { copyText } from '$lib/clipboard';
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';
@@ -56,7 +57,7 @@
       const relay = $relays.find((candidate) => candidate.id === relayId);
       const row = relayProgress($plan, relayId, relay, $connections.get(relayId), now);
       return readOnlyRelayIds.has(relayId)
-        ? { ...row, canStart: false, detail: 'This paired device has read-only access to this relay.' }
+        ? { ...row, canStart: false, detail: $i18n('update.read_only_relay') }
         : row;
     });
   });
@@ -91,12 +92,12 @@
   const focusSteps = $derived(focusRow && $plan ? relaySteps(focusRow, $plan) : []);
   const focusStepIndex = $derived(focusRow && $plan ? relayStepIndex(focusRow, $plan) : -1);
   const title = $derived(failed
-    ? 'Update needs attention'
+    ? $i18n('update.needs_attention')
     : complete
-      ? 'Update complete'
+      ? $i18n('update.complete')
       : active
-        ? 'Updating Herdr'
-        : 'Continue update');
+        ? $i18n('update.updating')
+        : $i18n('update.continue'));
 
   $effect(() => {
     const currentPlan = $plan;
@@ -110,21 +111,21 @@
   });
   async function copyManualCommand(): Promise<void> {
     if (!navigator.clipboard?.writeText) {
-      relayStore.showToast('Clipboard access is unavailable. Select the text manually.', true);
+      relayStore.showToast($i18n('settings.clipboard_unavailable'), true);
       return;
     }
     if (await copyText(MANAGED_UPDATE_COMMAND)) {
-      relayStore.showToast('Update command copied.');
+      relayStore.showToast($i18n('update.command_copied'));
     } else {
-      relayStore.showToast('Could not copy. Select it manually.', true);
+      relayStore.showToast($i18n('settings.copy_failed'), true);
     }
   }
 
 
   function relaySteps(row: RelayProgressRow, currentPlan: UpdateProgressPlan): string[] {
-    const steps = ['Verify release'];
-    if (currentPlan.appRelayId === row.id) steps.push('Publish phone app');
-    steps.push('Install relay', 'Reconnect');
+    const steps = [$i18n('update.step_verify')];
+    if (currentPlan.appRelayId === row.id) steps.push($i18n('update.step_publish'));
+    steps.push($i18n('update.step_install'), $i18n('update.step_reconnect'));
     return steps;
   }
 
@@ -145,7 +146,7 @@
     try {
       let connection = get(relayStore.connections).get(relayId);
       if (!connection || !connection.capabilities.includes('self_update')) {
-        throw new Error('This relay requires a manual update');
+        throw new Error($i18n('update.manual_required'));
       }
       if (connection.update.state !== 'available' || connection.update.available_version !== $plan.targetVersion) {
         await relayStore.checkRelayUpdate(relayId);
@@ -183,13 +184,13 @@
         <span>{overallProgress}%</span>
         <progress max="100" value={overallProgress} aria-label={`Overall update progress: ${overallProgress}%`}></progress>
       </div>
-      <p class="hint">Herdr follows the safe order automatically and updates relays one at a time. A Terminal command is needed only when a relay says Manual update required.</p>
+      <p class="hint">{$i18n('updates.safe_order_hint')}</p>
 
       {#if phoneApp}
         <article class={`update-progress-item update-progress-${phoneApp.tone}`}>
           <span class="update-progress-marker" aria-hidden="true"></span>
           <div>
-            <strong>Phone app</strong>
+            <strong>{$i18n('updates.phone_app')}</strong>
             <span>{phoneApp.label}</span>
             <small>{phoneApp.detail}</small>
           </div>
@@ -211,16 +212,16 @@
           <article class={`update-progress-item update-progress-${row.tone}`}>
             <span class="update-progress-marker" aria-hidden="true"></span>
             <div>
-              <strong>{row.relay?.label || 'Unknown relay'}</strong>
+              <strong>{row.relay?.label || $i18n('update.unknown_relay')}</strong>
               <span>{row.label}</span>
               <small>{row.detail}</small>
               {#if row.manual}
                 <pre class="update-command"><code>{MANAGED_UPDATE_COMMAND}</code></pre>
-                <Button size="sm" onclick={copyManualCommand}>Copy Update Command</Button>
+                <Button size="sm" onclick={copyManualCommand}>{$i18n('updates.copy_command')}</Button>
               {/if}
             </div>
             {#if row.canStart && !active && row.tone === 'danger'}
-              <Button size="sm" disabled={Boolean(busyRelayId) || readOnlyRelayIds.has(row.id)} onclick={() => startRelayUpdate(row)}>Try Again</Button>
+              <Button size="sm" disabled={Boolean(busyRelayId) || readOnlyRelayIds.has(row.id)} onclick={() => startRelayUpdate(row)}>{$i18n('updates.try_again')}</Button>
             {/if}
           </article>
         {/each}
@@ -228,16 +229,16 @@
 
       {#if failed}
         <div class="update-progress-error" role="alert">
-          <strong>The update stopped.</strong>
+          <strong>{$i18n('updates.stopped')}</strong>
           {#if failureDetail}<p>{failureDetail}</p>{/if}
-          <p>Failures before cutover leave the current relay running. If replacement fails during cutover, the installer restores and verifies the previous service.</p>
+          <p>{$i18n('updates.failure_explanation')}</p>
         </div>
       {:else if complete}
-        <p class="update-progress-success" role="status">The phone app and all listed relays are ready.</p>
+        <p class="update-progress-success" role="status">{$i18n('updates.all_ready')}</p>
       {/if}
       {#if !active || failed}
         <div class="dialog-actions update-progress-actions">
-          <Button onclick={closeProgress}>{complete || failed ? 'Close' : 'Finish Later'}</Button>
+          <Button onclick={closeProgress}>{complete || failed ? $i18n('common.close') : $i18n('update.finish_later')}</Button>
         </div>
       {/if}
     </section>

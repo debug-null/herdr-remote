@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { untrack } from 'svelte';
   import AppSwitch from '$components/ui/AppSwitch.svelte';
   import Card from '$components/ui/Card.svelte';
@@ -53,10 +54,10 @@
 
 <Card>
   <h3>{label}</h3>
-  <AppSwitch label="Pi Integration" bind:checked disabled={readOnly || busy || !integration || !connected}
+  <AppSwitch label={$i18n('pi.integration')} bind:checked disabled={readOnly || busy || !integration || !connected}
     descriptionId={hintId} onchange={change} />
-  <p class="hint" id={hintId}>Installs on this computer for all known Pi profiles. Keeps live commands, progress, notices and replies current. Reload Pi to activate changes.</p>
-  {#if readOnly}<p class="hint">Controller access required to change this setting.</p>{/if}
+  <p class="hint" id={hintId}>{$i18n('pi.install_hint')}</p>
+  {#if readOnly}<p class="hint">{$i18n('pi.controller_required')}</p>{/if}
   {#if error}<p role="alert">{error}</p>{/if}
   {#each integration?.profiles || [] as profile (profile.path)}
     <p class="hint">{profile.path}: {profile.status}{profile.reason ? ` — ${profile.reason}` : ''}</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onDestroy } from 'svelte';
   import Button from '$components/ui/Button.svelte';
   import KeyboardIcon from '$components/ui/KeyboardIcon.svelte';
@@ -18,14 +19,14 @@
 
 {#if interaction}
   {#await importOrReload(() => import('./QuestionForm.svelte'), questionPending)}
-    <p role="status">Loading question controls…</p>
+    <p role="status">{$i18n('question.loading_controls')}</p>
   {:then { default: Form }}
     <Form {agent} {interaction} {responding} {blocked} />
   {:catch error}
-    <p role="alert">{#if error instanceof AppReloadHeld}{error.message}{:else}Question controls could not load. In Terminal, tap <KeyboardIcon label="Keyboard" inline /> to type an answer.{/if}</p>
+    <p role="alert">{#if error instanceof AppReloadHeld}{error.message}{:else}Question controls could not load. In Terminal, tap <KeyboardIcon label={$i18n('common.keyboard')} inline /> to type an answer.{/if}</p>
   {/await}
 {:else if options.length}
-  <div class="quick-actions" aria-label="Approval choices">
+  <div class="quick-actions" aria-label={$i18n('question.approval_choices')}>
     {#each options as option, index (`${index}:${option}`)}
       <Button disabled={responding || blocked}
         variant={approvalButtonVariant(option, index, options.length)}

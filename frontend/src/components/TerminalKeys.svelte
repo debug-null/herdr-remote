@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import { i18n } from '$lib/i18n';
   import type { Agent } from '$lib/types';
 
   export interface QueuedKeyCommand {
@@ -158,8 +159,8 @@
         }, 300);
       } catch (error) {
         command.resolve(false);
-        const message = error instanceof Error ? error.message : 'Terminal keys could not be sent.';
-        showKeyFeedback('Key send failed');
+        const message = error instanceof Error ? error.message : $i18n('terminal.keys_failed');
+        showKeyFeedback($i18n('terminal.key_send_failed'));
         relayStore.showToast(message, true);
         for (const queued of keyQueue.splice(0)) queued.resolve(false);
       }
@@ -231,7 +232,7 @@
 
   function sendTerminalKey(key: string, displayName?: string) {
     const result = modifierChord(key, displayName);
-    const plainLabel = key === 'Escape' ? 'Cancelled prompt' : displayName ?? key;
+    const plainLabel = key === 'Escape' ? $i18n('terminal.cancelled_prompt') : displayName ?? key;
     void sendKeys([result?.chord ?? key], result?.label ?? plainLabel);
   }
 
@@ -281,7 +282,7 @@
 
 {#snippet arrowPopup()}
   {#if menu === 'arrows'}
-    <div class="arrow-popup" role="group" aria-label="Navigation keys">
+    <div class="arrow-popup" role="group" aria-label={$i18n('terminal.navigation_keys')}>
       {#each NAVIGATION_KEYS as cell (cell?.key)}
         {#if cell && (!cell.paging || pagingKeys)}
           <button
@@ -301,7 +302,7 @@
 
 {#snippet fkeyPopup()}
   {#if menu === 'fkeys'}
-    <div class="fkey-popup" role="group" aria-label="Function keys">
+    <div class="fkey-popup" role="group" aria-label={$i18n('terminal.function_keys')}>
       {#each FUNCTION_KEYS as number (number)}
         <button
           disabled={disabled}
@@ -326,7 +327,7 @@
               class="modifier-key-input"
               bind:this={modifierInputElement}
               disabled={disabled}
-              aria-label="Modifier shortcut character"
+              aria-label={$i18n('terminal.modifier_shortcut')}
               aria-hidden={!armedModifierLabel}
               tabindex={armedModifierLabel ? 0 : -1}
               autocomplete="off"

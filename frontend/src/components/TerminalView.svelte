@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import PromptComposer from '$components/PromptComposer.svelte';
   import TerminalKeys, { type QueuedKeyCommand } from '$components/TerminalKeys.svelte';
@@ -197,12 +198,12 @@
   const dispatchBlocked = $derived(responsePending || !terminalTextMode ? promptDispatchRestriction(agent) : '');
   const submitAdapter = $derived<ComposerSubmitAdapter | undefined>(terminalTextMode ? {
     filter: true,
-    validate: (text) => keySending ? 'Wait for the pending terminal key.'
+    validate: (text) => keySending ? $i18n('terminal.wait_pending_key')
       : !/^[a-zA-Z0-9 ._/:+()[\]-]{1,32}$/.test(text) || text.endsWith(' ')
-        ? 'Use 1–32 letters, digits, spaces or .-_/+:()[]; no trailing space.' : '',
-    send: (target, text) => relayStore.sendToAgent(target, { type: 'send_filter_text', text, activity_label: 'Sent filter text' }, 15_000),
-    sentMessage: 'Filter text sent. Select separately using terminal controls.',
-    failureMessage: 'Filter text could not be sent.',
+        ? $i18n('terminal.filter_rule') : '',
+    send: (target, text) => relayStore.sendToAgent(target, { type: 'send_filter_text', text, activity_label: $i18n('terminal.sent_filter_label') }, 15_000),
+    sentMessage: $i18n('terminal.filter_sent'),
+    failureMessage: $i18n('terminal.filter_failed'),
   } : undefined);
   const terminalMenu = $derived(detectTerminalMenu(terminalPlainText));
   const visibleTerminalMenu = $derived(
@@ -1012,7 +1013,7 @@
 {#snippet manualInputTrigger()}
   {#if manualInputOffered}
     <div class="manual-input-trigger" bind:this={manualInputTriggerHost}>
-      <Button variant="secondary" size="sm" aria-label="Keyboard" title="Type into the terminal" disabled={manualInputBusy || manualInputLoading}
+      <Button variant="secondary" size="sm" aria-label={$i18n('common.keyboard')} title={$i18n('terminal.type_into')} disabled={manualInputBusy || manualInputLoading}
         onclick={() => { void terminalInputMode?.enter(); }}><KeyboardIcon /></Button>
     </div>
   {/if}
@@ -1025,7 +1026,7 @@
   aria-label={`${questionMode ? 'Questions' : 'Terminal'} for ${agent.project || agent.name || agent.agent || 'agent'}`}
 >
   {#if readOnly}
-    <p class="key-feedback" role="status">Reader access is read only. Use a controller device to send input or answer prompts.</p>
+    <p class="key-feedback" role="status">{$i18n('terminal.reader_input')}</p>
   {/if}
   {#if questionMode && !manualInput}
     <AgentInteraction {agent} responding={responding.has(agent.pane_id)} blocked={inputBlocked} />
@@ -1049,7 +1050,7 @@
     style={terminalContentStyle}
     bind:this={terminalElement}
     role="log"
-    aria-label="Agent terminal output"
+    aria-label={$i18n('terminal.output')}
     onscroll={handleScroll}
     onscrollcapture={syncWideGridScroll}
   >
@@ -1079,23 +1080,23 @@
     <div hidden={manualInput}>
     {#if !questionMode && !manualInput}<TerminalKeys queue={keyQueue} bind:this={terminalKeys} {agent} {readOnly} blocked={sendingFilter || inputBlocked} bind:sending={keySending} extra={manualInputTrigger} />{/if}
     {#key JSON.stringify(targetRefForAgent(agent))}
-      <PromptComposer {agent} {frame} {readOnly} dispatchBlocked={manualInput ? 'Check terminal input delivery before sending.' : dispatchBlocked}
+      <PromptComposer {agent} {frame} {readOnly} dispatchBlocked={manualInput ? $i18n('terminal.check_delivery') : dispatchBlocked}
         blockExplained={manualInput} attachmentsBlocked={inputLocked}
         {submitAdapter} bind:sending={sendingPrompt}
-        placeholder={terminalTextMode ? 'Type filter text…' : 'Type a reply…'}
-        submitLabel={terminalTextMode ? 'Send filter text' : 'Send prompt'} />
+        placeholder={terminalTextMode ? $i18n('terminal.type_filter') : $i18n('terminal.type_reply')}
+        submitLabel={terminalTextMode ? $i18n('terminal.send_filter') : $i18n('terminal.send_prompt')} />
     {/key}
     {#if lease.error}<p class="upload-status error" role="alert">{lease.error}</p>{/if}
     {#if historyTruncated}
-      <p class="upload-status" role="status">Older terminal history is not shown; this pane response was limited.</p>
+      <p class="upload-status" role="status">{$i18n('terminal.history_limited')}</p>
     {/if}
 
     {#if visibleTerminalMenu}
       <section class="generic-menu-actions" aria-label={`Terminal menu: ${visibleTerminalMenu.title}`} aria-busy={keySending}>
         <header>
           <strong>{visibleTerminalMenu.title}</strong>
-          <span>Detected from terminal key hints</span>
-          <button type="button" aria-label="Dismiss detected menu actions" onclick={() => { dismissedMenuSignature = visibleTerminalMenu.signature; }}>×</button>
+          <span>{$i18n('terminal.detected_key_hints')}</span>
+          <button type="button" aria-label={$i18n('terminal.dismiss_detected')} onclick={() => { dismissedMenuSignature = visibleTerminalMenu.signature; }}>×</button>
         </header>
         <div>
           {#each visibleTerminalMenu.actions as action (action.keys.join('+'))}

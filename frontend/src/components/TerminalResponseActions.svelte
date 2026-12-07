@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import Button from '$components/ui/Button.svelte';
   import { agentKind } from '$lib/agents';
   import { copyText } from '$lib/clipboard';
@@ -68,7 +69,7 @@
         const text = String(result.data?.text || '');
         if (text.trim()) return { text, exact: true, failure: '' };
       } catch (error) {
-        failure = error instanceof Error && error.message ? error.message : 'Could not copy the agent response.';
+        failure = error instanceof Error && error.message ? error.message : $i18n('terminal.copy_response_failed');
         if (haltOnCopyFailure) return { text: '', exact: false, failure };
       }
     }
@@ -78,7 +79,7 @@
         const latest = page.entries.findLast((entry) => entry.role === 'assistant' && entry.text.trim());
         if (latest) return { text: latest.text, exact: true, failure: '' };
       } catch (error) {
-        failure ||= error instanceof Error && error.message ? error.message : 'Could not read the conversation.';
+        failure ||= error instanceof Error && error.message ? error.message : $i18n('terminal.read_conversation_failed');
       }
     }
     return { text: terminalCopyText, exact: false, failure };
@@ -122,20 +123,20 @@
     }
     if (!text) text = terminalCopyText || plainText;
     if (!text.trim()) {
-      relayStore.showToast('No terminal output is available to copy.', true);
+      relayStore.showToast($i18n('terminal.nothing_to_copy'), true);
       return;
     }
     const hasCompletedResponse = copiedAgentResponse || Boolean(terminalCopyText.trim());
     const target = hasCompletedResponse ? responseElement : transcriptElement;
     const copiedMessage = copiedAgentResponse
-      ? 'Agent response copied.'
+      ? $i18n('terminal.response_copied')
       : hasCompletedResponse
-        ? 'Final response copied.'
-        : 'Copied the visible terminal output.';
+        ? $i18n('terminal.final_copied')
+        : $i18n('terminal.visible_copied');
     const selectedMessage = copiedAgentResponse
-      ? 'Output selected. Use your browser Copy command.'
+      ? $i18n('terminal.output_selected')
       : hasCompletedResponse
-        ? 'Final response selected. Use your browser Copy command.'
+        ? $i18n('terminal.final_selected')
         : 'Output selected. Use your browser Copy command.';
     if (await copyText(text)) {
       relayStore.showToast(copiedMessage);
@@ -173,7 +174,7 @@
 
 <textarea
   class="sr-only"
-  aria-label="Full terminal transcript"
+  aria-label={$i18n('terminal.full_transcript')}
   readonly
   tabindex="-1"
   bind:this={transcriptElement}
@@ -181,23 +182,23 @@
 ></textarea>
 <textarea
   class="sr-only"
-  aria-label="Latest final response"
+  aria-label={$i18n('terminal.latest_final_response')}
   readonly
   tabindex="-1"
   bind:this={responseElement}
   value={terminalCopyText}
 ></textarea>
 {#if copiedAgentResponseText}
-  <section class="agent-response-preview" aria-label="Copied agent response">
+  <section class="agent-response-preview" aria-label={$i18n('terminal.copied_response')}>
     <div class="agent-response-preview-header">
-      <strong>Markdown response</strong>
+      <strong>{$i18n('terminal.markdown_response')}</strong>
       <div class="agent-response-preview-actions">
-        <Button variant="secondary" size="sm" onclick={copyDisplayedAgentResponse}>Copy markdown</Button>
-        <Button variant="ghost" size="sm" onclick={dismissCopiedAgentResponse}>Dismiss</Button>
+        <Button variant="secondary" size="sm" onclick={copyDisplayedAgentResponse}>{$i18n('terminal.copy_markdown')}</Button>
+        <Button variant="ghost" size="sm" onclick={dismissCopiedAgentResponse}>{$i18n('common.dismiss')}</Button>
       </div>
     </div>
     <textarea
-      aria-label="Copied agent response markdown"
+      aria-label={$i18n('terminal.copied_response_markdown')}
       readonly
       bind:this={agentResponsePreviewElement}
       value={copiedAgentResponseText}

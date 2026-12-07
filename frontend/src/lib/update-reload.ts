@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { relayStore } from './store';
 import type { AppUpdateStatus, RelayConnectionView } from './types';
 import {
@@ -13,12 +14,14 @@ export function settingsUpdateLabel(connections: Map<string, RelayConnectionView
   let needsAttention = false;
   for (const { status, capabilities, update } of connections.values()) {
     if (update.state === 'available') {
-      return `Settings, ${appUpdateAvailable ? 'phone app and relay updates' : 'relay update'} available`;
+      return t(appUpdateAvailable ? 'settings.nav_app_and_relay_updates' : 'settings.nav_relay_update');
     }
     needsAttention ||= update.state === 'blocked' || (status === 'connected' && !capabilities.includes('self_update'));
   }
-  const label = appUpdateAvailable ? 'Settings, phone app update available' : 'Settings';
-  return needsAttention ? `${label}${appUpdateAvailable ? ' and' : ','} relay update needs attention` : label;
+  if (needsAttention) {
+    return t(appUpdateAvailable ? 'settings.nav_app_update_attention' : 'settings.nav_attention');
+  }
+  return t(appUpdateAvailable ? 'settings.nav_app_update' : 'settings.title');
 }
 
 export function createRelayUpdateObserver() {

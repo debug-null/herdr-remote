@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onDestroy, untrack } from 'svelte';
   import KeyboardIcon from '$components/ui/KeyboardIcon.svelte';
   import { inputContextIdentity } from '$lib/input-target-state';
@@ -38,7 +39,7 @@
       )).default;
       if (context === started) manual = true;
     } catch (error) {
-      relayStore.showToast(error instanceof AppReloadHeld ? error.message : 'Could not load controls.', true);
+      relayStore.showToast(error instanceof AppReloadHeld ? error.message : $i18n('terminal.controls_load_failed'), true);
     } finally {
       loading = false;
     }
@@ -52,8 +53,8 @@
     {/key}
   {/if}
   {#if !manual && delivery.uncertain}
-    <p role="alert">Delivery is uncertain. Tap <KeyboardIcon label="Keyboard" inline /> to check the terminal before sending.</p>
+    <p role="alert">{$i18n('terminal.delivery_uncertain_tap')} <KeyboardIcon label={$i18n('common.keyboard')} inline /> {$i18n('terminal.check_before_sending')}</p>
   {:else if !manual && delivery.pending}
-    <p role="status">Waiting for terminal input delivery.</p>
+    <p role="status">{$i18n('terminal.waiting_delivery')}</p>
   {/if}
 {/if}

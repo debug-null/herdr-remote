@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { tick, type Snippet } from 'svelte';
   import Button from '$components/ui/Button.svelte';
 
@@ -27,12 +28,12 @@
 </script>
 
 {#snippet trigger()}
-  <Button id="edit-key-row" variant="secondary" disabled={loading} onclick={edit}>Edit key row</Button>
+  <Button id="edit-key-row" variant="secondary" disabled={loading} onclick={edit}>{$i18n('keyrow.edit')}</Button>
 {/snippet}
 
 {#if Editor}
   <Editor {close} />
 {:else}
-  {#if failed}<p class="warning" role="alert">Could not open the key row editor.</p>{/if}
+  {#if failed}<p class="warning" role="alert">{$i18n('keyrow.open_failed')}</p>{/if}
   {@render children(trigger)}
 {/if}

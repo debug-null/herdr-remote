@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { tick } from 'svelte';
   import Button from '$components/ui/Button.svelte';
   import { CommandError } from '$lib/command-error';
@@ -113,7 +114,7 @@
     event.preventDefault();
     if (responding || blocked) return;
     if (!questionSubmitAllowed(interaction, draft)) {
-      relayStore.showToast('Complete the question first.', true);
+      relayStore.showToast($i18n('question.complete_first'), true);
       return;
     }
     const answered = interaction;
@@ -127,14 +128,14 @@
         dirtyDrafts.delete(submittedKey);
         drafts.delete(submittedKey);
         relayStore.applyQuestionInteraction(agent, next);
-        relayStore.showToast('Answer saved.');
+        relayStore.showToast($i18n('question.answer_saved'));
       } else if (result.phase === 'confirmed' && final) {
         dirtyDrafts.delete(submittedKey);
         drafts.delete(submittedKey);
         relayStore.applyQuestionInteraction(agent, null);
-        relayStore.showToast('Answers submitted.');
+        relayStore.showToast($i18n('question.answers_submitted'));
       } else {
-        handleQuestionError(unexpectedResult('Unexpected question result.', next));
+        handleQuestionError(unexpectedResult($i18n('question.unexpected_result'), next));
       }
     } catch (caught) {
       handleQuestionError(caught, answered);
@@ -150,13 +151,13 @@
       if (result.phase !== 'navigated' || !prior) {
         throw unexpectedResult(
           result.phase === 'unconfirmed'
-            ? 'The agent still shows the same question; try again.'
-            : 'No previous question returned.',
+            ? $i18n('question.same_question')
+            : $i18n('question.no_previous'),
           prior,
         );
       }
       relayStore.applyQuestionInteraction(agent, prior);
-      relayStore.showToast('Opened previous question.');
+      relayStore.showToast($i18n('question.opened_previous'));
     } catch (caught) {
       handleQuestionError(caught);
     }
@@ -239,9 +240,9 @@
     </div>{/if}
   </fieldset>
   <div class="question-actions">
-    {#if interaction.can_go_back}<Button type="button" variant="secondary" disabled={responding || blocked} onclick={previous}>← Previous</Button>{/if}
+    {#if interaction.can_go_back}<Button type="button" variant="secondary" disabled={responding || blocked} onclick={previous}>{$i18n('question.previous')}</Button>{/if}
     <Button type="submit" disabled={responding || blocked || !questionSubmitAllowed(interaction, draft)}>{interaction.submit_label || 'Submit'}</Button>
-    {#if interaction.can_chat && !interaction.other}<Button type="button" variant="trust" disabled={responding || blocked} onclick={chat}>Chat about this</Button>{/if}
+    {#if interaction.can_chat && !interaction.other}<Button type="button" variant="trust" disabled={responding || blocked} onclick={chat}>{$i18n('question.chat_about')}</Button>{/if}
   </div>
   <p class="question-status" aria-live="polite">
     {blocked ? 'Inspect terminal delivery before sending.' : responding ? 'Waiting for agent…' : interaction.kind === 'multi_select' ? 'Selections are sent when you submit.' : 'Choose one answer.'}

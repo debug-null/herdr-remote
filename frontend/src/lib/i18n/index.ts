@@ -1,12 +1,11 @@
 import { writable, get, derived } from 'svelte/store';
-import zhCN from './zh-CN';
-import en from './en';
-
 export type Dictionary = Record<string, string>;
 
-const dictionaries: Record<string, Dictionary> = {
-  'zh-CN': zhCN,
-  en,
+const dictionaries: Record<string, Dictionary> = {};
+
+const localeLoaders: Record<string, () => Promise<{ default: Dictionary }>> = {
+  'zh-CN': () => import('./zh-CN'),
+  en: () => import('./en'),
 };
 
 export const DEFAULT_LOCALE = 'zh-CN';
@@ -34,14 +33,22 @@ export function detectLocale(navigatorLanguage: string | undefined): string {
   return DEFAULT_LOCALE;
 }
 
-export function initLocale(storageKey = 'herdr.locale', nav?: string): void {
+export async function loadLocale(name: string): Promise<void> {
+  if (dictionaries[name] || !localeLoaders[name]) return;
+  registerLocale(name, (await localeLoaders[name]()).default);
+}
+
+export async function initLocale(storageKey = 'herdr.locale', nav?: string): Promise<void> {
   let stored: string | null;
   try {
     stored = globalThis.localStorage?.getItem(storageKey) ?? null;
   } catch {
     stored = null;
   }
-  setLocale(stored ?? detectLocale(nav ?? globalThis.navigator?.language));
+  const detected = stored ?? detectLocale(nav ?? globalThis.navigator?.language);
+  const target = detected in localeLoaders ? detected : DEFAULT_LOCALE;
+  await Promise.all(target === 'en' ? [loadLocale(target)] : [loadLocale(target), loadLocale('en')]);
+  setLocale(target);
 }
 
 function lookup(name: string, key: string): string | undefined {

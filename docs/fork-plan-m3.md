@@ -54,3 +54,22 @@
 4. 端到端：本地 8377 静默配对 ✅ → Invite Device 链接正确 ✅ → 模拟手机经真实隧道兑换连接成功、agents 可见 ✅（截图 /tmp/phone-final.png）
 5. **坑重现**：stable-setup 向导重跑会覆盖 cloudflared/config.yml 丢掉 `protocol: http2`——已再次修复。M3 向导实现时必须把 protocol 检测/写入做进产品逻辑（本网络 QUIC 不通）
 6. 仍未提交，等用户明确指示
+
+---
+
+## 会话状态快照（2025-12-07 中午）
+
+### 已完成并验证
+- M1/M2 全部 + UI 重构两轮 + 公网邀请全链路（生产在跑 fork，隧道已通手机实测）
+- 已提交 5 个 commit 到本地 dev（未 push）：docs/tokenless-fix/admin-pairing/home-i18n/ui-shell
+- UI v2「任务控制中心」视觉：发光药丸状态、悬浮瓦片、下沉托盘、靛蓝辉光背景（用户说"先这样吧"，不再纠结）
+- 中文化进行中：SettingsView/DeviceSettings/LaunchView/QuestionForm/PromptComposer 共 33 处（i18n key 路线，测试钉 en locale）
+
+### 中文化剩余（下个会话继续）
+- 长尾还有几百条：Settings 页标题/搜索框/描述行、Invite Device/Rename/Revoke 按钮、Reconnect All/Scan QR Code、对话流、终端、More 菜单等
+- 方法已验证：python 批量脚本扫描 `>[^<]{3,55}<` 提取 → 字典增补 → 模板替换 → svelte-check 0 错误 → vitest 验证
+- 关键约束：必须走 i18n key（不能直接替换中文），因为 2323 个测试钉在 en locale 断言原文
+
+### M3 未动
+- 隧道向导本体（五步 UI + Cloudflare API 编排）一行未写
+- 生产注意：stable-setup 重跑会冲掉 cloudflared 的 `protocol: http2` 修复（QUIC 在此网络不通），向导必须把协议检测做进产品逻辑

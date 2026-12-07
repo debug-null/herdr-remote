@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import AppDialog from '$components/ui/AppDialog.svelte';
   import { agentDisplayName } from '$components/AgentLogo.svelte';
@@ -194,9 +195,9 @@
     const result = savePromptDraft(agent, composer);
     draftPersistenceError = result === 'too-large' || result === 'unavailable';
     draftPersistenceWarning = result === 'too-large'
-      ? 'This draft is too large to persist; it survives pane switches but not closing the app.'
+      ? $i18n('composer.draft_too_large')
       : result === 'unavailable'
-        ? 'Draft persistence is unavailable; keep this page open.'
+        ? $i18n('composer.draft_unavailable')
         : '';
   });
 
@@ -267,7 +268,7 @@
     if (!canSend || !text) return;
     const bridge = Boolean(dispatchBlocked && bridgeReady);
     if (bridge && (!validPiPromptText(text) || !piCapability || !frame)) {
-      relayStore.showToast('Pi prompts must be text only and at most 100,000 bytes.', true);
+      relayStore.showToast($i18n('composer.pi_limit'), true);
       return;
     }
     const validation = adapter?.validate?.(text);
@@ -303,8 +304,8 @@
       const unknown = dispatchFlag(error, 'dispatched_unknown');
       if (mounted && targetRefMatchesAgent(identity, agent) && !composer && !unknown
         && (!adapter?.filter || dispatchFlag(error, 'not_started'))) composer = submittedDraft;
-      const detail = error instanceof Error ? error.message : adapter?.failureMessage || 'Prompt could not be sent.';
-      if (!bridge || !unknown) relayStore.showToast(unknown ? `${detail} Check the terminal before sending again.` : detail, true);
+      const detail = error instanceof Error ? error.message : adapter?.failureMessage || $i18n('composer.send_failed');
+      if (!bridge || !unknown) relayStore.showToast(unknown ? `${detail} ${$i18n('composer.check_terminal')}` : detail, true);
     } finally {
       sent();
       sending = false;
@@ -324,11 +325,11 @@
     secretValue = '';
     try {
       await relayStore.sendSecret(target, secret, frame);
-      relayStore.showToast('Password sent to the terminal.');
+      relayStore.showToast($i18n('composer.password_sent'));
     } catch (error) {
       const message = error instanceof Error && error.message
         ? error.message
-        : 'The password could not be sent.';
+        : $i18n('composer.password_failed');
       relayStore.showToast(message, true);
     } finally {
       sendingSecret = false;
@@ -527,7 +528,7 @@
   onDestroy(() => {
     mounted = false;
     attachmentUnsubscribe?.();
-    void attachmentController?.cancel().catch(() => relayStore.showToast('The relay could not confirm attachment cancellation.', true));
+    void attachmentController?.cancel().catch(() => relayStore.showToast($i18n('composer.cancel_unconfirmed'), true));
   });
 
   function selectFiles(event: Event & { currentTarget: HTMLInputElement }) {
@@ -553,37 +554,37 @@
 </script>
 <div class="prompt-composer">
     {#if slashMenuOpen}
-      <section class="slash-command-popover" aria-label="Command suggestions">
+      <section class="slash-command-popover" aria-label={$i18n('composer.command_suggestions')}>
         <header class="slash-command-header">
-          <strong>Commands</strong>
+          <strong>{$i18n('composer.commands')}</strong>
           {#if !slashCatalogLoading && !slashCatalogUnavailable}
             <span>{filteredSlashCommands.length}{slashMatchesHidden ? '+' : ''} matching</span>
           {:else}
-            <span>Type to filter</span>
+            <span>{$i18n('composer.filter')}</span>
           {/if}
         </header>
         {#if slashCatalog.status === 'partial'}
-          <p class="slash-command-status" role="status">Runtime command discovery is incomplete. Loaded extensions and prompts may be missing; you can still send a command manually.</p>
+          <p class="slash-command-status" role="status">{$i18n('composer.discovery_incomplete')}</p>
         {:else if slashCatalog.status === 'loading'}
-          <p class="slash-command-status" role="status">Pi is loading command resources. Refresh when loading finishes.</p>
+          <p class="slash-command-status" role="status">{$i18n('composer.pi_loading')}</p>
         {:else if slashCatalog.status === 'unavailable'}
-          <p class="slash-command-status" role="status">Runtime command discovery is unavailable. You can still send a command manually.</p>
+          <p class="slash-command-status" role="status">{$i18n('composer.discovery_unavailable')}</p>
         {/if}
         <button type="button" onclick={() => void refreshSlashCommands()} disabled={slashCatalogLoading}>
-          Refresh commands
+          {$i18n('composer.refresh_commands')}
         </button>
         {#if slashCatalogLoading}
           <p class="slash-command-status" role="status">{slashCatalog.commands.length ? 'Refreshing commands…' : 'Loading commands…'}</p>
         {:else if slashCatalogUnavailable}
-          <p class="slash-command-status" role="status">Suggestions unavailable — you can still send this command.</p>
+          <p class="slash-command-status" role="status">{$i18n('composer.suggestions_unavailable')}</p>
         {:else if !filteredSlashCommands.length}
-          <p class="slash-command-status" role="status">No matching command — you can still send it.</p>
+          <p class="slash-command-status" role="status">{$i18n('composer.no_matching_command')}</p>
         {/if}
         <div
           id="slash-command-options"
           class="slash-command-menu"
           role="listbox"
-          aria-label="Slash commands"
+          aria-label={$i18n('composer.slash_commands')}
           aria-busy={slashCatalogLoading}
         >
           {#each filteredSlashCommands as entry, index (entry.command)}
@@ -608,24 +609,24 @@
           {/each}
         </div>
         {#if !slashCatalogLoading && slashCatalog.truncated}
-          <p class="slash-command-limit" role="status">Command suggestions may be incomplete because a discovery limit was reached. Typing searches only loaded suggestions; you can still send a command manually.</p>
+          <p class="slash-command-limit" role="status">{$i18n('composer.discovery_limit')}</p>
         {/if}
         {#if !slashCatalogLoading && slashMatchesHidden}
-          <p class="slash-command-display-limit" role="status">More matching commands are hidden; keep typing to narrow the list.</p>
+          <p class="slash-command-display-limit" role="status">{$i18n('composer.more_hidden')}</p>
         {/if}
       </section>
     {/if}
     {#if noEchoActive}
-      <section class="secret-prompt" aria-label="Hidden terminal prompt">
+      <section class="secret-prompt" aria-label={$i18n('composer.hidden_terminal_prompt')}>
         <p id="secret-prompt-line" role="status">
-          The terminal is asking for a hidden value: <strong>{noEchoPrompt}</strong>
+          {$i18n('composer.hidden_prompt')} <strong>{noEchoPrompt}</strong>
         </p>
         {#if connection?.capabilities.includes('secret_input')}
           <div class="secret-prompt-row">
             <input
               bind:value={secretValue}
               type="password"
-              aria-label="Value for the hidden terminal prompt"
+              aria-label={$i18n('composer.hidden_value_label')}
               aria-describedby="secret-prompt-line"
               autocomplete="off"
               autocapitalize="none"
@@ -637,32 +638,32 @@
             <Button
               size="sm"
               disabled={!secretReady || Boolean(dispatchBlocked) || !secretValue || sendingSecret || sending || uploadingAttachment}
-              aria-label="Send hidden value"
+              aria-label={$i18n('composer.send_hidden_value')}
               onclick={submitSecret}
             >{sendingSecret ? '…' : 'Send'}</Button>
           </div>
-          <p class="hint">Typed straight into the terminal: never saved on this phone and never written to activity.</p>
-          {#if !secretReady}<p role="status">Wait for fresh terminal context, or inspect uncertain delivery in Terminal.</p>{/if}
+          <p class="hint">{$i18n('composer.hidden_direct')}</p>
+          {#if !secretReady}<p role="status">{$i18n('composer.wait_fresh_context')}</p>{/if}
         {:else}
-          <p class="hint">This relay does not support hidden input; answer at the computer.</p>
+          <p class="hint">{$i18n('composer.hidden_unsupported')}</p>
         {/if}
       </section>
     {/if}
-    <form class="term-input" aria-label="Send a prompt" aria-busy={sending || uploadingAttachment} onsubmit={(event) => { event.preventDefault(); void sendPrompt(); }}>
+    <form class="term-input" aria-label={$i18n('composer.send_prompt')} aria-busy={sending || uploadingAttachment} onsubmit={(event) => { event.preventDefault(); void sendPrompt(); }}>
       {#if attachmentsAvailable}
         <button type="button" class="button button-ghost button-icon attach-trigger" bind:this={attachTrigger} disabled={pickerDisabled}
-          aria-label="Attach" aria-haspopup="dialog" aria-expanded={attachOpen} onclick={() => { attachOpen = true; }}>
+          aria-label={$i18n('composer.attach')} aria-haspopup="dialog" aria-expanded={attachOpen} onclick={() => { attachOpen = true; }}>
           <svg class="header-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
             <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
           </svg>
         </button>
         <input bind:this={imageInput} type="file" accept="image/*" multiple hidden onchange={selectFiles} />
         <input bind:this={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp,text/plain,text/markdown,text/csv,application/json,application/pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp" multiple hidden onchange={selectFiles} />
-        <AppDialog id="composer-attach" title="Attach" hideTitle bind:open={attachOpen} onDismiss={focusAttach}>
+        <AppDialog id="composer-attach" title={$i18n('composer.attach')} hideTitle bind:open={attachOpen} onDismiss={focusAttach}>
           <div class="chrome-actions">
-            <Button variant="secondary" disabled={pickerDisabled} onclick={() => pickFile(imageInput)}>Attach photos</Button>
-            <Button variant="secondary" disabled={pickerDisabled} onclick={() => pickFile(fileInput)}>Attach files</Button>
-            <Button variant="ghost" onclick={closeAttach}>Close</Button>
+            <Button variant="secondary" disabled={pickerDisabled} onclick={() => pickFile(imageInput)}>{$i18n('composer.attach_photos')}</Button>
+            <Button variant="secondary" disabled={pickerDisabled} onclick={() => pickFile(fileInput)}>{$i18n('composer.attach_files')}</Button>
+            <Button variant="ghost" onclick={closeAttach}>{$i18n('common.close')}</Button>
           </div>
         </AppDialog>
       {/if}
@@ -674,7 +675,7 @@
           disabled={readOnly}
           placeholder={busySend?.placeholder ?? placeholder}
           role="combobox"
-          aria-label="Prompt"
+          aria-label={$i18n('composer.prompt')}
           aria-describedby={busySend && busySendDescription}
           aria-autocomplete="list"
           aria-haspopup="listbox"
@@ -691,7 +692,7 @@
           onpaste={paste}
         ></textarea>
         <span id={busySendDescription} hidden>{busySend?.description}</span>
-        {#if composer}<button type="button" class="input-clear" aria-label="Clear prompt text" onclick={clearComposer}>×</button>{/if}
+        {#if composer}<button type="button" class="input-clear" aria-label={$i18n('composer.clear_prompt')} onclick={clearComposer}>×</button>{/if}
       </div>
       <Button type="submit" size="icon" disabled={!canSend || !promptText} aria-label={sending ? 'Submitting input' : submitLabel} >{sending ? '…' : '➤'}</Button>
     </form>
@@ -701,9 +702,9 @@
     {#if !readOnly && piDelivery.uncertain}
       <div class="hint" role="status">
         <span>{piDelivery.error || (piDelivery.handed ? 'Sent to Pi — not confirmed' : 'Pi send not confirmed')}</span>
-        <button type="button" disabled={readOnly || $securityState.locked} onclick={() => piDelivery.acknowledge()}>I checked — allow another send</button>
+        <button type="button" disabled={readOnly || $securityState.locked} onclick={() => piDelivery.acknowledge()}>{$i18n('composer.checked_allow_send')}</button>
       </div>
-    {:else if bridgeReady && !piDelivery.pending}<p class="hint">Pi bridge: unconfirmed send, no terminal keys.</p>
+    {:else if bridgeReady && !piDelivery.pending}<p class="hint">{$i18n('composer.pi_unconfirmed')}</p>
     {:else if dispatchBlocked && !blockExplained && !readOnly && !deliveryBlocked}
       <p class="hint" role="status">{piPromptTarget(agent) && !piCapability ? 'For live Pi replies, find Pi Integration in Settings and enable it, then /reload Pi.' : dispatchBlocked}</p>
     {/if}
@@ -711,6 +712,6 @@
     {#if draftPersistenceWarning && (composer || draftPersistenceError)}<p class="draft-status" class:error={draftPersistenceError} role="status">{draftPersistenceWarning}</p>{/if}
 
   {#if !readOnly && !targetRef}
-    <p class="upload-status error" role="status">Attachments and sending need a stable target. Wait for the agent inventory to refresh.</p>
+    <p class="upload-status error" role="status">{$i18n('composer.stable_target_needed')}</p>
   {/if}
 </div>

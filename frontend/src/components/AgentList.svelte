@@ -90,12 +90,12 @@ import { i18n } from '$lib/i18n';
 
   const activityId = $props.id();
   const pinnedGroups = ['attention', 'blocked'] as const;
-  const workspaceStatusLabels = {
+  const workspaceStatusLabels = $derived({
     done: undefined,
-    working: 'Has a working session',
-    ready: 'Has an idle session',
-    other: 'No session state reported',
-  };
+    working: $i18n('agents.ws_working'),
+    ready: $i18n('agents.ws_ready'),
+    other: $i18n('agents.ws_other'),
+  });
   let ageTick = $state(0);
   let movingTab = $state('');
   const tabDrag = createReorderDrag();
@@ -170,7 +170,7 @@ import { i18n } from '$lib/i18n';
     movingTab = sourceTabId;
     try {
       await relayStore.reorderTab(agent, insertIndex);
-      relayStore.showToast('Tab order updated on Herdr.');
+      relayStore.showToast($i18n('agents.tab_order_saved'));
     } catch (error) {
       pendingTabOrder = null;
       relayStore.showToast((error as Error).message, true);
@@ -323,7 +323,7 @@ import { i18n } from '$lib/i18n';
         return;
       }
       fresh = returnedInteraction(result);
-      relayStore.showToast(...answerFailureToast({ message: 'Unexpected question result.' }, fresh, interaction));
+      relayStore.showToast(...answerFailureToast({ message: $i18n('question.unexpected_result') }, fresh, interaction));
     } catch (caught) {
       relayStore.clearResponding(agent.pane_id);
       // A follow-up question comes back as a failed answer that carries the new question.
@@ -416,11 +416,11 @@ import { i18n } from '$lib/i18n';
       <article class:blocked class:compact-agent-card={compact} class:stale={!inventoryReady} class="agent-card">
         <button
           class="agent-open"
-          aria-label={`Open ${label} on ${hostLabel(agent)}`}
+          aria-label={$i18n('agents.open_on', { label, host: hostLabel(agent) })}
           aria-describedby={description}
           disabled={!inventoryReady}
           title={!inventoryReady
-            ? 'This cached agent is unavailable until Herdr inventory recovers.'
+            ? $i18n('agents.cached_unavailable')
             : reorderWorkspace ? 'Hold to reorder this tab; Alt+arrow keys also work.' : undefined}
           aria-keyshortcuts={reorderWorkspace ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
           use:reorderPress={{ workspace: reorderWorkspace, tabId: reorderTabId ?? '' }}
@@ -443,20 +443,20 @@ import { i18n } from '$lib/i18n';
           </span>
         </button>
         {#if blocked && !responding.has(agent.pane_id)}
-          <div class="agent-actions" aria-label={`Actions for ${label}`}>
+          <div class="agent-actions" aria-label={$i18n('agents.actions_for', { label })}>
             {#if interaction && quickQuestion(interaction)}
               {#each interaction.options as option, position (`${interaction.id}:${option.index ?? position}`)}
                 <Button
                   size="sm"
                   disabled={!inventoryReady}
-                  title={!inventoryReady ? 'Agent controls are unavailable until Herdr inventory recovers.' : undefined}
+                  title={!inventoryReady ? $i18n('agents.controls_unavailable') : undefined}
                   onclick={() => quickAnswer(agent, interaction, Number.isInteger(option.index) ? option.index : position)}
                 >{option.label}</Button>
               {/each}
-              <Button variant="secondary" size="sm" onclick={() => onopen(agent)}>More…</Button>
+              <Button variant="secondary" size="sm" onclick={() => onopen(agent)}>{$i18n('agents.more')}</Button>
             {:else if interaction}
               <Button variant="trust" size="sm" onclick={() => onopen(agent)}>
-                {interaction.kind === 'multi_select' ? 'Choose options' : 'Choose answer'} ({interaction.options.length})
+                {$i18n(interaction.kind === 'multi_select' ? 'agents.choose_options' : 'agents.choose_answer')} ({interaction.options.length})
               </Button>
             {:else}
               {#each options as option, index (`${index}:${option}`)}
@@ -464,14 +464,14 @@ import { i18n } from '$lib/i18n';
                   variant={approvalButtonVariant(option, index, options.length)}
                   size="sm"
                   disabled={!inventoryReady}
-                  title={!inventoryReady ? 'Agent controls are unavailable until Herdr inventory recovers.' : undefined}
+                  title={!inventoryReady ? $i18n('agents.controls_unavailable') : undefined}
                   onclick={() => respond(agent, index, options.length, option)}
                 >{option}</Button>
               {/each}
             {/if}
           </div>
         {:else if blocked}
-          <p class="responding" role="status">Waiting for agent…</p>
+          <p class="responding" role="status">{$i18n('agents.waiting')}</p>
         {/if}
       </article>
     {/each}
@@ -501,7 +501,7 @@ import { i18n } from '$lib/i18n';
     {/each}
   </div>
   {#if !workspace.tabs.length}
-    <p class="workspace-empty">No agents are running in this workspace.</p>
+    <p class="workspace-empty">{$i18n('agents.none_in_workspace')}</p>
   {/if}
 {/snippet}
 
