@@ -93,10 +93,10 @@
     .shell-sidebar {
       display: flex;
       flex-direction: column;
-      flex: 0 0 15rem;
+      flex: 0 0 13.5rem;
       border-right: 1px solid var(--border);
-      background: color-mix(in srgb, var(--card) 55%, var(--background));
-      padding: 0.875rem 0.625rem 0.625rem;
+      background: transparent;
+      padding: 1rem 0.75rem 0.75rem;
       position: sticky;
       top: 0;
       height: 100dvh;
@@ -113,7 +113,7 @@
     }
     .shell-brand-name {
       font-size: 0.95rem;
-      font-weight: 650;
+      font-weight: 500;
       letter-spacing: -0.01em;
       color: var(--foreground);
     }
@@ -140,32 +140,37 @@
       transition: background-color 160ms ease, color 160ms ease;
     }
     .shell-nav-item:hover {
-      background: var(--accent);
-      color: var(--accent-foreground);
+      background: color-mix(in srgb, var(--foreground) 6%, transparent);
+      color: var(--foreground);
     }
     .shell-nav-item:focus-visible {
       outline: 2px solid var(--ring);
       outline-offset: -2px;
     }
     .shell-nav-item.active {
-      background: var(--accent);
+      background: color-mix(in srgb, var(--primary) 16%, transparent);
       color: var(--foreground);
     }
     .shell-nav-item.active :global(svg) {
       color: var(--primary);
     }
+    :root[data-theme='light'] .shell-nav-item.active :global(svg) {
+      color: var(--primary);
+    }
     .shell-footer {
       margin-top: auto;
-      padding: 0.5rem 0.625rem 0.25rem;
-      border-top: 1px solid var(--border);
+      padding: 0.5rem 0.25rem 0;
     }
     .shell-relay-status {
-      display: flex;
       align-items: center;
-      gap: 0.45rem;
+      background: color-mix(in srgb, var(--foreground) 3%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      gap: 0.5rem;
       color: var(--muted-foreground);
-      font-size: 0.75rem;
-      padding-top: 0.5rem;
+      font-size: 0.74rem;
+      padding: 0.55rem 0.7rem;
     }
     .shell-relay-text {
       flex: 1 1 auto;
@@ -178,9 +183,11 @@
     }
     .shell-relay-dot.ok {
       background: var(--success);
+      box-shadow: 0 0 7px rgb(80 200 120 / 0.75);
     }
     .shell-relay-dot.warn {
       background: var(--warning);
+      box-shadow: 0 0 7px rgb(230 180 80 / 0.7);
     }
   }
 </style>

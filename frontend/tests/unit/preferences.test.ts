@@ -46,7 +46,7 @@ it.each([null, 'invalid', ''])('loads defaults for missing or invalid preference
   if (stored !== null) for (const key of keys) localStorage.setItem(key, stored);
   const preferences = await import('$lib/preferences');
   expect(values(preferences)).toEqual({
-    theme: 'nord', interfaceSize: 'compact', historyLines: 1_000, refreshInterval: 250,
+    theme: 'dark', interfaceSize: 'compact', historyLines: 1_000, refreshInterval: 250,
     homeLayout: 'mixed', heightLease: false, wakeLock: false,
   });
 });
@@ -135,7 +135,7 @@ it('leaves choices and appearance unchanged when storage writes throw', async ()
     () => preferences.setTerminalWakeLock(true),
   ]) expect(set).toThrow('full');
   expect(values(preferences)).toEqual(initial);
-  expect(document.documentElement.dataset.theme).toBe('nord');
+  expect(document.documentElement.dataset.theme).toBe('dark');
   expect(document.documentElement.dataset.interfaceSize).toBe('compact');
 });
 

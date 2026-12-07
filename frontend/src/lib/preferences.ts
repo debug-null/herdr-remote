@@ -149,7 +149,7 @@ export const defaultAgentView = defaultAgentViewPreference.store;
 export const paneAgentViewOverrides = paneAgentViewPreference.store;
 const themePreference = persistedPreference<Theme>(
   THEME_KEY,
-  savedChoice(localStorage.getItem(THEME_KEY), THEMES, 'nord'),
+  savedChoice(localStorage.getItem(THEME_KEY), THEMES, 'dark'),
 );
 export const theme = themePreference.store;
 const interfaceSizePreference = persistedPreference<InterfaceSize>(
