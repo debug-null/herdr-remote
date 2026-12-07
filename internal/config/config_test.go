@@ -335,3 +335,39 @@ func isolateLoadEnvironment(t *testing.T) {
 	t.Setenv("HERDR_PLUGIN_CONFIG_DIR", "")
 	t.Setenv("HERDR_RELEASE_ROOT", "")
 }
+
+func TestTokenlessDefaultsLoopbackOrigins(t *testing.T) {
+	isolateLoadEnvironment(t)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Token != "" {
+		t.Fatalf("test expects tokenless default, got token %q", cfg.Token)
+	}
+	want := map[string]bool{
+		"http://127.0.0.1:8375": true,
+		"http://localhost:8375": true,
+		"http://[::1]:8375":     true,
+	}
+	if len(cfg.AllowedOrigins) != len(want) {
+		t.Fatalf("allowed origins = %v, want %d loopback entries", cfg.AllowedOrigins, len(want))
+	}
+	for _, origin := range cfg.AllowedOrigins {
+		if !want[origin] {
+			t.Fatalf("unexpected allowed origin %q in %v", origin, cfg.AllowedOrigins)
+		}
+	}
+}
+
+func TestTokenlessKeepsExplicitOrigins(t *testing.T) {
+	isolateLoadEnvironment(t)
+	t.Setenv("HERDR_ALLOWED_ORIGINS", "https://example.com")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.AllowedOrigins) != 1 || cfg.AllowedOrigins[0] != "https://example.com" {
+		t.Fatalf("explicit origins must win, got %v", cfg.AllowedOrigins)
+	}
+}
