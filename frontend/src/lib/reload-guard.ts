@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { unsavedPromptDraft } from './prompt-drafts';
 import { terminalInputUnsettled } from './terminal-input-delivery.svelte';
 
@@ -32,6 +33,6 @@ export function reloadRisk(): ReloadRisk | null {
 
 export function reloadRiskMessage(risk: ReloadRisk): string {
   return risk === 'delivery'
-    ? 'A send to a terminal is not confirmed yet, and loading the app update forgets it. Check the terminal before sending again.'
-    : 'A draft is not saved on this phone, and loading the app update discards it.';
+    ? t('reload.send_unconfirmed')
+    : t('reload.draft_discarded');
 }

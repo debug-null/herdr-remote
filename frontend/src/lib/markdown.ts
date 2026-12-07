@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { fileLinksInFragments, findFileLinks, findUriSpans, outsideUnsupportedUris, renderFileLinks, type FileLink, type FileLinkContext } from './file-links';
 import { escapeHtml, HTTP_URL_PATTERN, safeExternalUrl, trimUrlPunctuation } from './rich-output';
 
@@ -182,7 +183,7 @@ export function speakableText(value: string): string {
   let inCode = false;
   for (const line of value.replace(/\r\n?/g, '\n').split('\n')) {
     if (/^\s*```/u.test(line)) {
-      if (!inCode) lines.push('Code block omitted.');
+      if (!inCode) lines.push(t('markdown.code_omitted'));
       inCode = !inCode;
       continue;
     }

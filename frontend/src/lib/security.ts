@@ -205,14 +205,14 @@ export async function enrollDeviceVerification(): Promise<boolean> {
       publicKey: {
         challenge: randomBytes(32),
         rp: { name: 'Herdr Mobile Relay' },
-        user: { id: randomBytes(16), name: 'local-device', displayName: 'This device' },
+        user: { id: randomBytes(16), name: 'local-device', displayName: t('security.this_device') },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
         timeout: 60_000,
         attestation: 'none',
       },
     }) as PublicKeyCredential | null;
-    if (!credential?.rawId) throw new Error('No credential returned');
+    if (!credential?.rawId) throw new Error(t('security.no_credential'));
     localStorage.setItem(DEVICE_CREDENTIAL_KEY, base64UrlEncode(credential.rawId));
     localStorage.setItem(DEVICE_LOCK_KEY, 'true');
     securityState.update((state) => ({ ...state, busy: false, hint: t('security.enabled') }));
@@ -264,7 +264,7 @@ export async function unlockWithDevice(reason: 'open' | 'resume' = 'open'): Prom
         timeout: 60_000,
       },
     });
-    if (!assertion) throw new Error('No assertion returned');
+    if (!assertion) throw new Error(t('security.no_assertion'));
     securityState.update((state) => ({ ...state, locked: false, busy: false, status: '' }));
     resumeAfterUnlock(reason);
     return true;

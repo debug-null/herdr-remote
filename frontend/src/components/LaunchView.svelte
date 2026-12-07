@@ -156,7 +156,7 @@
     const launch = activeLaunch;
     if (!launch || (launch.relayId === relayId && connection?.status === 'connected' && !readOnly)) return;
     abandonLaunch();
-    status = launchAbandoned;
+    status = launchAbandoned();
     error = true;
   });
 
@@ -185,7 +185,7 @@
       }, undefined, false, launch.controller.signal);
       if (activeLaunch !== launch) return;
       const warning = String(result.data?.warning || '');
-      status = warning || launchConfirmed;
+      status = warning || launchConfirmed();
       error = Boolean(warning);
       prompt = '';
       name = '';
@@ -220,7 +220,7 @@
       {/if}
       {#if readOnly}<p class="warning" role="status">{$i18n('launch.read_only')}</p>{/if}
       {#if targetWorkspace}
-        <p class="hint">{$i18n('launch.new_tab')} <strong>{targetWorkspace.label}</strong>.{launchWorkspaceSuffix}</p>
+        <p class="hint">{$i18n('launch.new_tab')} <strong>{targetWorkspace.label}</strong>.{launchWorkspaceSuffix()}</p>
       {/if}
 
       <label for="launch-profile">{$i18n('launch.agent')}</label>
@@ -248,7 +248,7 @@
         listId="launch-directory-list"
         bind:open={directoryOpen}
         onselect={directoryLoader.load}
-        notice={!connection?.capabilities.includes('directory_browser') ? launchDirectoryUnavailable : ''}
+        notice={!connection?.capabilities.includes('directory_browser') ? launchDirectoryUnavailable() : ''}
         emptyNotice="This folder has no subdirectories. It remains selected."
       />
       {#if atHome}
@@ -262,7 +262,7 @@
 
       <label for="launch-prompt">{$i18n('launch.initial_task')} <span class="optional">{$i18n('launch.optional')}</span></label>
       <textarea id="launch-prompt" bind:value={prompt} maxlength="100000" placeholder={$i18n('launch.task_placeholder')}></textarea>
-      <p class="hint">{launchTaskHint}</p>
+      <p class="hint">{launchTaskHint()}</p>
       <Button type="submit" aria-describedby={atHome ? 'launch-cwd-hint' : undefined} disabled={submitting || readOnly || atHome || connection?.directoryLoading || directoryRelayId !== relayId || !relayId || !profileId || !cwd || !name}>{$i18n('launch.start_agent')}</Button>
       {#if status}
         <p class:error class="form-status" role="status">{status}</p>

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { cloneDiagnostics, cloneEntries, clonePlan, estimateDiffBytes, estimateEntriesBytes } from './conversation-values';
 import { CONVERSATION_PREVIEW_PAGE_SIZE, conversationPreviewEntries, type ConversationPreview } from './conversation-cache';
 import { agentKind } from './agents';
@@ -254,7 +255,7 @@ export class ConversationHistoryController {
     const merged = mergeFreshEntries(this.rawEntries, cloneEntries(entries));
     const fitted = fitHistoryEntries(this.maxContentBytes, [merged]);
     if (!fitted) {
-      this.pauseWithError('History and live output reached this device’s memory limit. Loaded messages remain readable.', false, 'memory_limit');
+      this.pauseWithError(t('history.mem_limit_live'), false, 'memory_limit');
       return false;
     }
     const [retained] = fitted;
@@ -327,7 +328,7 @@ export class ConversationHistoryController {
     this.enqueue('initial');
   }
 
-  pause(reason = 'History paused while the app is hidden or locked.'): void {
+  pause(reason = t('history.paused_hidden')): void {
     if (this.paused) return;
     this.paused = true;
     this.advanceEpoch(true);
@@ -360,7 +361,7 @@ export class ConversationHistoryController {
     this.queuedDemand = null;
     this.stateValue.requestPhase = 'idle';
     this.stateValue.preparationPolls = HISTORY_MAX_PREPARATION_POLLS;
-    this.stateValue.pausedReason = 'Preparation is paused. Continue when you are ready.';
+    this.stateValue.pausedReason = t('history.prep_paused');
     this.emit();
   }
 
@@ -506,7 +507,7 @@ export class ConversationHistoryController {
         if (!this.rawProgressThisPage) {
           this.noRawProgressPages++;
           if (this.noRawProgressPages >= HISTORY_MAX_NO_RAW_PROGRESS_PAGES) {
-            this.pauseWithError('History loading stalled without finding more records. Continue to retry.', true, 'stalled');
+            this.pauseWithError(t('history.stalled_empty'), true, 'stalled');
             return;
           }
         } else {
@@ -517,10 +518,10 @@ export class ConversationHistoryController {
           await this.wait(HISTORY_BREATHER_MS, demandEpoch, abort, demandStartedAt);
         }
       }
-      this.pauseWithError('History loading was paused after too many pages. Continue to load more.', true, 'work_limit');
+      this.pauseWithError(t('history.work_limit'), true, 'work_limit');
     } catch (failure) {
       if (demandEpoch !== this.stateValue.epoch || isAbortFailure(failure)) return;
-      const error = conversationError(failure, 'Conversation history could not be loaded.');
+      const error = conversationError(failure, t('history.load_failed'));
       if (error.code === workDeadlineError().code) {
         this.pauseWithError(error.message, error.retryable, error.code);
         return;
@@ -601,19 +602,19 @@ export class ConversationHistoryController {
   private validatePage(page: ConversationPage, context: PageContext): { code: string; message: string } | undefined {
     const { demand, requestedCursor, previewWasVisible, previousSource, isFreshHead } = context;
     if (requestedCursor && previousSource && page.sourceRevision && previousSource !== page.sourceRevision) {
-      return { code: 'source_changed', message: 'The conversation source changed while history was being browsed.' };
+      return { code: 'source_changed', message: t('history.source_changed_browse') };
     }
     if (requestedCursor && this.networkSnapshotId) {
       if (page.mode !== 'snapshot' || !page.snapshotId || this.networkSnapshotId !== page.snapshotId) {
-        return { code: 'source_changed', message: 'The conversation snapshot changed while history was being browsed.' };
+        return { code: 'source_changed', message: t('history.snapshot_changed_browse') };
       }
     }
     if (isFreshHead && demand === 'refresh' && !previewWasVisible
       && previousSource && page.sourceRevision && previousSource !== page.sourceRevision) {
-      return { code: 'source_changed', message: 'The conversation source changed while history was being refreshed.' };
+      return { code: 'source_changed', message: t('history.source_changed_refresh') };
     }
     if (page.mode === 'snapshot' && !page.snapshotId) {
-      return { code: 'invalid_page', message: 'Conversation history returned an incomplete snapshot identity.' };
+      return { code: 'invalid_page', message: t('history.incomplete_snapshot') };
     }
     return undefined;
   }
@@ -635,7 +636,7 @@ export class ConversationHistoryController {
       const keepPreview = previewWasVisible && lanes.network.length > 0;
       const fitted = fitHistoryEntries(this.maxContentBytes, [keepPreview ? [] : lanes.raw, lanes.network, lanes.bridge]);
       if (!fitted) {
-        this.pauseWithError('History is too large to load further on this device. Loaded messages are still available.', false, 'memory_limit');
+        this.pauseWithError(t('history.too_large'), false, 'memory_limit');
         return false;
       }
       const [raw, network, bridge] = fitted;
@@ -648,7 +649,7 @@ export class ConversationHistoryController {
     if (page.error || pageState === 'failed') return this.acceptFailedPage(page, context);
 
     if (pageState !== 'preparing' && page.hasMore && !page.nextCursor) {
-      return this.rejectPage('invalid_page', 'Conversation history returned an incomplete continuation.', false, requestedCursor);
+      return this.rejectPage('invalid_page', t('history.incomplete_continuation'), false, requestedCursor);
     }
 
     if (demand === 'initial' && !requestedCursor && pageState !== 'preparing' && !this.initialPageDelivered) {
@@ -696,7 +697,7 @@ export class ConversationHistoryController {
   private acceptFailedPage(page: ConversationPage, context: PageContext): boolean {
     this.stateValue.error = page.error || {
       code: 'history_failed',
-      message: page.reason || 'Conversation history could not be loaded.',
+      message: page.reason || t('history.load_failed'),
       retryable: false,
     };
     this.stateValue.requestPhase = 'idle';
@@ -715,7 +716,7 @@ export class ConversationHistoryController {
     if (requestedCursor || demand === 'older' || demand === 'full') {
       this.stateValue.error = page.error || {
         code: page.reasonCode || 'history_unavailable',
-        message: page.reason || 'Older conversation history is unavailable.',
+        message: page.reason || t('history.older_unavailable'),
         retryable: true,
       };
       this.stateValue.requestPhase = 'idle';
@@ -808,7 +809,7 @@ export class ConversationHistoryController {
       || lane.length > 0
       || (this.stateValue.beginningReached && !page.diagnostics?.source_truncated));
     if (previewWasVisible && !freshUsable && !page.hasMore && !page.nextCursor) {
-      this.pauseWithError('History loading ended before the current conversation could be verified. Reload to try again.', true, 'incomplete_history');
+      this.pauseWithError(t('history.unverified_end'), true, 'incomplete_history');
       return false;
     }
     if (previewWasVisible && freshUsable) {
@@ -891,14 +892,14 @@ export class ConversationHistoryController {
     }
     this.emit();
     if (this.stateValue.preparationPolls >= HISTORY_MAX_PREPARATION_POLLS) {
-      this.pauseWithError('Preparation is paused because progress has not changed. Continue to retry.', true, 'preparation_stalled');
+      this.pauseWithError(t('history.prep_stalled'), true, 'preparation_stalled');
       return false;
     }
     return this.canContinue(demandEpoch, abort);
   }
 
   private pauseOnRepeatedCursor(): void {
-    this.pauseWithError('History loading stalled on a repeated cursor.', false, 'stalled');
+    this.pauseWithError(t('history.stalled_cursor'), false, 'stalled');
   }
 
   private finishDemand(): void {
@@ -964,7 +965,7 @@ export class ConversationHistoryController {
       const timer = setTimeout(resolve, milliseconds);
       const cancel = () => {
         clearTimeout(timer);
-        reject(new DOMException('History request was cancelled.', 'AbortError'));
+        reject(new DOMException(t('history.cancelled'), 'AbortError'));
       };
       abort.signal.addEventListener('abort', cancel, { once: true });
       if (epoch !== this.stateValue.epoch || this.paused) cancel();

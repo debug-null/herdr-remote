@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { Agent, QuestionDraft, QuestionInteraction } from './types';
 
 // A question the relay returned with a result, or undefined when it is missing or malformed.
@@ -18,8 +19,8 @@ export function answerFailureToast(
   answered: QuestionInteraction,
 ): [message: string, isError: boolean] {
   if ((answered.question_total ?? 1) > 1) return [error.message, true];
-  if (fresh) return ['The agent asked another question.', false];
-  if (error.data?.interaction) return ['The agent asked another question; it will appear with the next update.', false];
+  if (fresh) return [t('question.asked_another'), false];
+  if (error.data?.interaction) return [t('question.asked_another_next'), false];
   return [error.message, true];
 }
 

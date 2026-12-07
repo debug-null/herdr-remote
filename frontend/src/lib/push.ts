@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { get, writable } from 'svelte/store';
 import { base64UrlDecode, base64UrlEncode } from './base64url';
 import {
@@ -178,7 +179,7 @@ export async function registerPushSubscription(relayId: string): Promise<boolean
       user_agent: navigator.userAgent,
     };
     if (!relayStore.sendRaw(relayId, payload)) {
-      throw new Error('Relay disconnected before push subscription sync');
+      throw new Error(t('push.relay_disconnected'));
     }
     relayStore.setPushStatus(relayId, 'sent');
     return true;
@@ -288,7 +289,7 @@ export async function toggleNotifications(): Promise<void> {
 }
 
 export async function sendPushPolicy(relayId: string, policy: DevicePushPolicy): Promise<void> {
-  if (!relayId || !policy.device_id) throw new Error('A connected device is required');
+  if (!relayId || !policy.device_id) throw new Error(t('push.device_required'));
   const {
     categories,
     settle_ms,

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { CommandError } from './command-error';
 import { parseWireSafeInteger } from './protocol';
 import { isRecord } from './record';
@@ -72,7 +73,7 @@ export function normalizeConversationBatch(value: unknown, editDiffs = false): i
 }
 
 function invalidBrowse(): never {
-  throw new CommandError('Relay returned invalid conversation history');
+  throw new CommandError(t('history.invalid_response'));
 }
 
 function browseString(value: unknown, max: number, required = false): string {

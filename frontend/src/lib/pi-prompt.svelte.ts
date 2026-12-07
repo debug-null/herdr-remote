@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { agentNeedsInspection } from './agents';
 import { targetRefForAgent, targetStoreKey } from './resource-id';
 import type { Agent, FrontendTargetRef } from './types';
@@ -37,7 +38,7 @@ export class PiPromptDelivery {
   get pending() { return this.phase === 'pending'; }
   get uncertain() { return this.phase !== 'idle' && !this.pending; }
   get handed() { return this.phase === 'sent'; }
-  get error() { return this.phase === 'unavailable' ? 'Pi sends need storage and Web Locks.' : ''; }
+  get error() { return this.phase === 'unavailable' ? t('pi.need_storage') : ''; }
   private users = 0;
 
   constructor(private readonly key: string | null = null, private readonly onIdle: () => void = () => {}) {

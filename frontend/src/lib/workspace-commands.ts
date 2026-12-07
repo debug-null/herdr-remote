@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { CommandError } from './command-error';
 import { relayStore } from './store';
 import type { CommandResult, RelayWorkspace, WorktreeListing } from './types';
@@ -7,8 +8,8 @@ function workspaceManagementAvailable(relayId: string, capability = 'workspace_m
   if (!connection?.capabilities.includes(capability)
     && !(['workspace_rename', 'workspace_reorder'].includes(capability) && connection?.capabilities.includes('workspace_management'))) {
     throw new CommandError(capability === 'worktree_management'
-      ? 'This relay does not support worktree management'
-      : 'This relay does not support workspace management');
+      ? t('workspace.no_worktree_support')
+      : t('workspace.no_workspace_support'));
   }
   return connection;
 }
@@ -37,7 +38,7 @@ export async function reorderWorkspaceBlock(
 ): Promise<CommandResult> {
   const connection = workspaceManagementAvailable(relayId, 'workspace_reorder');
   if (!workspaceIds.length || new Set(workspaceIds).size !== workspaceIds.length) {
-    throw new CommandError('Workspace selection is invalid');
+    throw new CommandError(t('workspace.invalid_selection'));
   }
   const payload = connection.capabilities.includes('workspace_reorder_block')
     ? {
@@ -53,7 +54,7 @@ export async function reorderWorkspaceBlock(
         }
       : null;
   if (!payload) {
-    throw new CommandError('Update Herdr to reorder a workspace with linked worktrees');
+    throw new CommandError(t('workspace.reorder_needs_update'));
   }
   const result = await relayStore.sendCommand(relayId, payload);
   relayStore.requestAgents();
@@ -85,7 +86,7 @@ export async function listWorktrees(workspace: RelayWorkspace): Promise<Worktree
   }, 30_000);
   const listing = result.data as unknown as WorktreeListing;
   if (!listing?.source || !Array.isArray(listing.worktrees)) {
-    throw new CommandError('Relay returned an invalid worktree listing');
+    throw new CommandError(t('workspace.invalid_listing'));
   }
   return listing;
 }

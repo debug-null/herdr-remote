@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { tick } from 'svelte';
 import { paneLeaseRenewalAllowed } from './config';
 import type { Agent, TerminalFrame } from './types';
@@ -142,7 +143,7 @@ export class PaneSizeLease {
     const measured = this.host.measure(this.host.rowsEnabled(target));
     if (measured.columns === null) {
       if (measured.measurable) {
-        this.error = 'Resize Session could not measure the terminal cell width.';
+        this.error = t('lease.measure_failed');
       }
       return;
     }
