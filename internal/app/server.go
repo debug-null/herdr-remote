@@ -479,6 +479,7 @@ func (s *Server) Run(ctx context.Context) error {
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
 	mux.HandleFunc("GET /readyz", s.handleReadyz)
 	mux.Handle("GET /api/admin/status", adminapi.RequireDirectLocal(http.HandlerFunc(s.handleAdminStatus)))
+	mux.Handle("/api/admin/pairing-offer", adminapi.RequireDirectLocal(http.HandlerFunc(s.handlePairingOffer)))
 	mux.HandleFunc("GET /admin", redirectAdminHash)
 	mux.HandleFunc("GET /admin/", redirectAdminHash)
 	mux.HandleFunc("/ws", s.hub.HandleWebSocket)
