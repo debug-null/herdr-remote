@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onMount, tick } from 'svelte';
   import { get } from 'svelte/store';
   import Button from '$components/ui/Button.svelte';
@@ -55,7 +56,7 @@
     draft = [...defaultKeyRow];
     choice = '';
     letter = '';
-    position = 'Default order restored in the draft.';
+    position = $i18n('keys.order_restored');
   }
 
   function save() {
@@ -70,42 +71,42 @@
 </script>
 
 <div class="form-stack">
-  <p id="key-row-scope" class="hint">Applies to terminals on this device.</p>
-  <label for="key-row-entry">Add a key</label>
+  <p id="key-row-scope" class="hint">{$i18n('keyrow.applies_here')}</p>
+  <label for="key-row-entry">{$i18n('keyrow.add_key')}</label>
   <select id="key-row-entry" aria-describedby="key-row-scope" bind:this={picker} bind:value={choice} onchange={() => { letter = ''; }}>
-    <option value="">Choose an entry</option>
+    <option value="">{$i18n('keyrow.choose_entry')}</option>
     {#each available as id (id)}
       {#if !id.startsWith('ctrl+')}<option value={id}>{keyRowLabel(id)}</option>{/if}
     {/each}
-    {#if letters.length}<option value="ctrl-letter">Ctrl+letter</option>{/if}
+    {#if letters.length}<option value="ctrl-letter">{$i18n('keyrow.ctrl_letter')}</option>{/if}
   </select>
   {#if choice === 'ctrl-letter'}
-    <label for="key-row-letter">Letter</label>
+    <label for="key-row-letter">{$i18n('keyrow.letter')}</label>
     <select id="key-row-letter" bind:value={letter}>
-      <option value="">Choose a letter</option>
+      <option value="">{$i18n('keyrow.choose_letter')}</option>
       {#each letters as letter (letter)}<option value={letter}>{letter}</option>{/each}
     </select>
   {/if}
-  <Button size="sm" variant="secondary" disabled={!choice || (choice === 'ctrl-letter' && !letter)} onclick={add}>Add</Button>
+  <Button size="sm" variant="secondary" disabled={!choice || (choice === 'ctrl-letter' && !letter)} onclick={add}>{$i18n('keyrow.add')}</Button>
   <p class="sr-only" role="status">{position}</p>
-  <ol class="key-row-draft" bind:this={list} aria-label="Key row order">
+  <ol class="key-row-draft" bind:this={list} aria-label={$i18n('keyrow.order')}>
     {#each draft as id, index (id)}
       {@const label = keyRowLabel(id)}
       <li>
         {label}
         <div class="dialog-actions">
-          <Button size="sm" variant="secondary" aria-label={`Move earlier: ${label}`} disabled={index === 0} onclick={() => move(index, -1)}>Move earlier</Button>
-          <Button size="sm" variant="secondary" aria-label={`Move later: ${label}`} disabled={index === draft.length - 1} onclick={() => move(index, 1)}>Move later</Button>
-          <Button size="sm" variant="ghost" aria-label={`Remove ${label}`} onclick={() => remove(index)}>Remove</Button>
+          <Button size="sm" variant="secondary" aria-label={`Move earlier: ${label}`} disabled={index === 0} onclick={() => move(index, -1)}>{$i18n('keyrow.move_earlier')}</Button>
+          <Button size="sm" variant="secondary" aria-label={`Move later: ${label}`} disabled={index === draft.length - 1} onclick={() => move(index, 1)}>{$i18n('keyrow.move_later')}</Button>
+          <Button size="sm" variant="ghost" aria-label={`Remove ${label}`} onclick={() => remove(index)}>{$i18n('common.remove')}</Button>
         </div>
       </li>
     {/each}
   </ol>
-  {#if failed}<p class="warning" role="alert">Could not save the key row on this device.</p>{/if}
+  {#if failed}<p class="warning" role="alert">{$i18n('keyrow.save_failed')}</p>{/if}
   <div class="dialog-actions">
-    <Button variant="secondary" onclick={reset}>Reset to default</Button>
-    <Button onclick={save}>Save</Button>
-    <Button variant="ghost" onclick={close}>Cancel</Button>
+    <Button variant="secondary" onclick={reset}>{$i18n('keyrow.reset_default')}</Button>
+    <Button onclick={save}>{$i18n('common.save')}</Button>
+    <Button variant="ghost" onclick={close}>{$i18n('common.cancel')}</Button>
   </div>
 </div>
 

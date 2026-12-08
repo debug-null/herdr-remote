@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import { i18n } from '$lib/i18n';
   import type SetupScanner from './SetupScanner.svelte';
   import { APP_ASSET_VERSION } from '$lib/config';
 
@@ -47,7 +48,7 @@
       loadFailures += 1;
       if (!wanted()) return;
       cancel();
-      relayStore.showToast(error instanceof AppReloadHeld ? error.message : 'The scanner could not be loaded. Check the connection and try again.', true);
+      relayStore.showToast(error instanceof AppReloadHeld ? error.message : $i18n('scan.load_failed'), true);
     }
   }
 </script>
@@ -56,6 +57,6 @@
 <svelte:window onpagehide={cancel} />
 
 {#if !isIosBrowserTab(navigator.standalone, navigator.userAgent, navigator.maxTouchPoints)}
-  <button type="button" class="button button-secondary" onclick={scan}>Scan QR Code</button>
+  <button type="button" class="button button-secondary" onclick={scan}>{$i18n('scan.qr')}</button>
   {#if request && Scanner}<Scanner bind:open={() => Boolean(request), setOpen} />{/if}
 {/if}

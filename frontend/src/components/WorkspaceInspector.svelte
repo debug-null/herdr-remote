@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { tick } from 'svelte';
   import CodeTokens from '$components/CodeTokens.svelte';
   import { fileLanguage, fitsSyntaxBudget, loadCodeColours, type LoadSyntax, type ScanCode } from '$lib/code-reading';
@@ -267,12 +268,12 @@
     else treeError = (treeResult.reason as Error).message;
     if (gitResult.status === 'fulfilled') {
       git = gitResult.value;
-      if (!git.available) gitReason = 'This workspace is not inside a Git repository.';
+      if (!git.available) gitReason = $i18n('workspace.not_git');
     } else {
       git = { available: false, files: [] };
       gitReason = gitResult.reason instanceof Error
         ? gitResult.reason.message
-        : 'Git status could not be read.';
+        : $i18n('workspace.git_read_failed');
     }
     loading = false;
   }
@@ -349,15 +350,15 @@
     <div class="workspace-inspector">
       <header>
         <div>
-          <h2 id="workspace-dialog-title">Workspace</h2>
-          <p>{String(agent?.cwd || 'Workspace unavailable')}</p>
+          <h2 id="workspace-dialog-title">{$i18n('workspace.workspace')}</h2>
+          <p>{String(agent?.cwd || $i18n('workspace.unavailable'))}</p>
         </div>
-        <Button variant="ghost" size="icon" class="workspace-close" aria-label="Close workspace inspector" onclick={close}>×</Button>
+        <Button variant="ghost" size="icon" class="workspace-close" aria-label={$i18n('workspace.close_inspector')} onclick={close}>×</Button>
       </header>
 
       <div class="workspace-toolbar">
-        <div class="workspace-section-tabs" role="tablist" aria-label="Workspace sections">
-          <button class:active={section === 'files'} type="button" role="tab" aria-selected={section === 'files'} onclick={() => selectSection('files')}>Files</button>
+        <div class="workspace-section-tabs" role="tablist" aria-label={$i18n('workspace.sections')}>
+          <button class:active={section === 'files'} type="button" role="tab" aria-selected={section === 'files'} onclick={() => selectSection('files')}>{$i18n('workspace.files')}</button>
           <button class:active={section === 'changes'} type="button" role="tab" aria-selected={section === 'changes'} onclick={() => selectSection('changes')}>Changes{#if git?.files.length} ({git.files.length}){/if}</button>
         </div>
         <Button
@@ -365,19 +366,19 @@
           variant="ghost"
           size="icon"
           aria-label={sidebarOpen ? `Hide ${section === 'files' ? 'file list' : 'changed-file list'}` : `Show ${section === 'files' ? 'file list' : 'changed-file list'}`}
-          title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+          title={sidebarOpen ? $i18n('workspace.hide_sidebar') : $i18n('workspace.show_sidebar')}
           onclick={() => { sidebarOpen = !sidebarOpen; }}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
             <path d="M4 6h16M4 12h16M4 18h16"></path>
           </svg>
         </Button>
-        {#if git?.available && git.branch}<span class="git-branch" title="Git branch">{git.branch}</span>{/if}
+        {#if git?.available && git.branch}<span class="git-branch" title={$i18n('workspace.git_branch')}>{git.branch}</span>{/if}
         {#if git?.available}
           {#if git.ahead !== undefined && git.behind !== undefined}
-            <span class="git-branch" title="Commits relative to the configured upstream">↑{git.ahead} ↓{git.behind}</span>
+            <span class="git-branch" title={$i18n('workspace.commits_upstream')}>↑{git.ahead} ↓{git.behind}</span>
           {:else}
-            <span class="git-branch" title="This branch has no configured upstream">No upstream</span>
+            <span class="git-branch" title={$i18n('workspace.no_upstream_title')}>{$i18n('workspace.no_upstream')}</span>
           {/if}
         {/if}
         <label class="workspace-search">
@@ -388,17 +389,17 @@
 
       <div class:sidebar-collapsed={!sidebarOpen} class="workspace-body">
         {#if sidebarOpen}<aside
-          aria-label={section === 'files' ? 'Workspace files' : 'Changed files'}
+          aria-label={section === 'files' ? $i18n('workspace.files') : $i18n('workspace.changed_files')}
           onpointerdown={startSidebarSwipe}
           onpointerup={finishSidebarSwipe}
           onpointercancel={cancelSidebarSwipe}
         >
           {#if loading}
-            <p class="workspace-message" role="status">Reading workspace…</p>
+            <p class="workspace-message" role="status">{$i18n('workspace.reading')}</p>
           {:else if section === 'files' && fileTarget && treeError}
             <p class="workspace-error" role="alert">{treeError}</p>
           {:else if section === 'files'}
-            {#if tree?.truncated}<p class="workspace-notice">File list limited to the first 4,000 entries.</p>{/if}
+            {#if tree?.truncated}<p class="workspace-notice">{$i18n('workspace.files_limited')}</p>{/if}
             {#each filteredEntries as entry (entry.path)}
               {#if entry.kind === 'directory'}
                 <div class="workspace-directory" style={`--path-depth: ${pathDepth(entry.path)}`} title={entry.path}>▸ {entry.name}</div>
@@ -406,23 +407,23 @@
                 <button class:active={selectedPath === entry.path && previewKind === 'file'} style={`--path-depth: ${pathDepth(entry.path)}`} type="button" title={entry.path} onclick={() => showPreview(entry.path, 'file')}>{entry.name}</button>
               {/if}
             {:else}
-              <p class="workspace-message">No matching files.</p>
+              <p class="workspace-message">{$i18n('workspace.no_matching_files')}</p>
             {/each}
           {:else if git?.available}
-            {#if git.truncated}<p class="workspace-notice">Changed-file list is truncated.</p>{/if}
+            {#if git.truncated}<p class="workspace-notice">{$i18n('workspace.changes_truncated')}</p>{/if}
             {#each filteredChanges as changed (changed.path)}
               <button class:active={selectedPath === changed.path && previewKind === 'diff'} type="button" title={changed.path} onclick={() => showPreview(changed.path, 'diff')}>
                 <span>{changed.path}</span><em>{statusLabel(changed.status)}</em>
               </button>
             {:else}
-              <p class="workspace-message">No matching changes.</p>
+              <p class="workspace-message">{$i18n('workspace.no_matching_changes')}</p>
             {/each}
           {:else}
-            <p class="workspace-message">{gitReason || 'Git status is unavailable for this workspace.'}</p>
+            <p class="workspace-message">{gitReason || $i18n('workspace.git_unavailable')}</p>
           {/if}
         </aside>{/if}
 
-        <main aria-label="Workspace preview">
+        <main aria-label={$i18n('workspace.preview')}>
           {#if previewLoading}
             <p class="workspace-message" role="status">Loading {selectedPath}…</p>
           {:else if error}
@@ -444,11 +445,11 @@
             <header class="preview-heading">
               <strong>{preview.path}</strong>
               <div class="preview-heading-meta">
-                <span>Unified diff</span>
-                <div class="workspace-diff-zoom" role="group" aria-label="Diff zoom">
-                  <button type="button" aria-label="Zoom out diff" title="Zoom out" onclick={() => setDiffZoom(diffZoom - DIFF_ZOOM_STEP)}>−</button>
-                  <button type="button" aria-label="Reset diff zoom" title="Reset zoom" onclick={resetDiffZoom}>{Math.round(diffZoom * 100)}%</button>
-                  <button type="button" aria-label="Zoom in diff" title="Zoom in" onclick={() => setDiffZoom(diffZoom + DIFF_ZOOM_STEP)}>+</button>
+                <span>{$i18n('workspace.unified_diff')}</span>
+                <div class="workspace-diff-zoom" role="group" aria-label={$i18n('workspace.diff_zoom')}>
+                  <button type="button" aria-label={$i18n('workspace.zoom_out_diff')} title={$i18n('workspace.zoom_out')} onclick={() => setDiffZoom(diffZoom - DIFF_ZOOM_STEP)}>−</button>
+                  <button type="button" aria-label={$i18n('workspace.reset_diff_zoom')} title={$i18n('workspace.reset_zoom')} onclick={resetDiffZoom}>{Math.round(diffZoom * 100)}%</button>
+                  <button type="button" aria-label={$i18n('workspace.zoom_in_diff')} title={$i18n('workspace.zoom_in')} onclick={() => setDiffZoom(diffZoom + DIFF_ZOOM_STEP)}>+</button>
                 </div>
               </div>
             </header>
@@ -465,7 +466,7 @@
                 onwheel={zoomDiffWheel}
               >{#each diffRows as { line, sign, tone, tokens }, index (index)}<span class={`workspace-diff-line ${tone}`}>{#if tokens}{sign}<CodeTokens {tokens} />{:else}{line}{/if}</span>{/each}</pre>
             {:else}
-              <p class="workspace-message">No text diff for this file.</p>
+              <p class="workspace-message">{$i18n('workspace.no_text_diff')}</p>
             {/if}
           {:else}
             <p class="workspace-message">Choose a {section === 'files' ? 'file' : 'change'} to preview it.</p>

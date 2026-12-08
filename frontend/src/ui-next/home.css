@@ -1,0 +1,276 @@
+/* Home redesign v2 — "mission control" language.
+   Deep-space background, floating tile surfaces, glowing status pills,
+   confident typographic hierarchy. Pure CSS layer over existing DOM. */
+
+/* ---------- stage ---------- */
+.shell-root {
+  background: var(--background);
+}
+
+.agent-list.ui-next {
+  --muted: var(--muted-foreground);
+  --primary: var(--ring);
+  --tile: color-mix(in srgb, var(--foreground) 6.5%, transparent);
+  --tile-hover: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --tile-border: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --surface: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --surface-border: color-mix(in srgb, var(--foreground) 9%, transparent);
+
+  background: transparent;
+  max-width: none;
+  padding: 1.75rem 2rem calc(2.5rem + env(safe-area-inset-bottom));
+}
+@media (max-width: 899px) {
+  .agent-list.ui-next { padding: 0.9rem 0.75rem calc(1.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- typography ---------- */
+.agent-list.ui-next {
+  font-feature-settings: "cv11", "ss01";
+  }
+.agent-list.ui-next .section-heading {
+  align-items: center;
+  border: 0;
+  color: var(--muted-foreground);
+  display: flex;
+  font-size: 0.82rem;
+  font-weight: 500;
+  gap: 0.55rem;
+  margin: 2rem 0 0.7rem;
+  padding: 0 0.25rem;
+}
+.agent-list.ui-next .agent-section:first-of-type .section-heading { margin-top: 0.35rem; }
+.agent-list.ui-next .section-heading .section-count {
+  align-items: center;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  display: inline-flex;
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  justify-content: center;
+  letter-spacing: 0;
+  line-height: 1;
+  min-width: 1.3rem;
+  padding: 0.22rem 0.45rem;
+}
+
+/* ---------- workspace surfaces: recessed trays ---------- */
+.agent-list.ui-next .workspace-grid { gap: 0.9rem; }
+@media (min-width: 900px) {
+  .agent-list.ui-next .workspace-grid { gap: 1rem; }
+}
+.agent-list.ui-next .workspace-card,
+.agent-list.ui-next .workspace-tab {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  box-shadow: none;
+  overflow: hidden;
+}
+.agent-list.ui-next .workspace-tab-header,
+.agent-list.ui-next .workspace-card > details > summary,
+.agent-list.ui-next .workspace-card > header,
+.agent-list.ui-next .workspace-summary {
+  padding: 0.8rem 1rem;
+}
+.agent-list.ui-next .workspace-tab-header h3,
+.agent-list.ui-next .workspace-title {
+  font-size: 0.85rem;
+  font-weight: 500;
+  }
+
+/* ---------- agent tiles: floating, tactile ---------- */
+.agent-list.ui-next .agent-grid { gap: 0.625rem; }
+.agent-list.ui-next .agent-card,
+.agent-list.ui-next .compact-agent-card,
+.agent-list.ui-next .workspace-tab .agent-card {
+  background: var(--tile);
+  border: 1px solid var(--tile-border);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.agent-list.ui-next .agent-card:hover,
+.agent-list.ui-next .compact-agent-card:hover {
+  background: var(--tile-hover);
+  border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.22);
+}
+.agent-list.ui-next .agent-card.blocked {
+  border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+}
+.agent-list.ui-next .agent-card.blocked:hover { border-color: color-mix(in srgb, var(--warning) 60%, transparent); }
+.agent-list.ui-next .agent-card.stale { opacity: 0.55; }
+
+.agent-list.ui-next .agent-open {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.75rem 0.85rem;
+  text-align: left;
+  width: 100%;
+}
+.agent-list.ui-next .compact-agent-card .agent-open {
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+}
+.agent-list.ui-next .agent-copy { flex: 1 1 auto; min-width: 0; }
+.agent-list.ui-next .agent-project {
+  color: var(--foreground);
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 500;
+    line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-list.ui-next .host-badge {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.agent-list.ui-next .agent-meta {
+  color: var(--muted-foreground);
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  margin-top: 0.12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-list.ui-next .agent-activity {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.45rem;
+}
+.agent-list.ui-next .prompt-preview {
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+/* ---------- status: glowing pills ---------- */
+.agent-list.ui-next .agent-status {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.68rem;
+  font-weight: 500;
+  gap: 0.32rem;
+  letter-spacing: 0.005em;
+  line-height: 1;
+  padding: 0.24rem 0.55rem 0.24rem 0.42rem;
+}
+.agent-list.ui-next .agent-status .status-dot { flex: none; }
+.agent-list.ui-next .agent-status:has(.status-success) {
+  background: color-mix(in srgb, var(--success) 13%, transparent);
+  color: var(--success);
+}
+.agent-list.ui-next .agent-status:has(.status-success) .status-dot {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--success) 80%, transparent);
+}
+.agent-list.ui-next .agent-status:has(.status-warning) {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+.agent-list.ui-next .agent-status:has(.status-warning) .status-dot {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--warning) 80%, transparent);
+}
+.agent-list.ui-next .agent-status:has(.status-danger) {
+  background: color-mix(in srgb, var(--danger) 13%, transparent);
+  color: var(--danger);
+}
+.agent-list.ui-next .agent-status:has(.status-danger) .status-dot {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--danger) 80%, transparent);
+}
+.agent-list.ui-next .agent-status:has(.status-info),
+.agent-list.ui-next .agent-status:not(:has(.status-success)):not(:has(.status-warning)):not(:has(.status-danger)) {
+  background: color-mix(in srgb, var(--trust) 13%, transparent);
+  color: var(--trust);
+}
+.agent-list.ui-next .agent-status:has(.status-info) .status-dot,
+.agent-list.ui-next .agent-status:not(:has(.status-success)):not(:has(.status-warning)):not(:has(.status-danger)) .status-dot {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--trust) 80%, transparent);
+}
+
+/* ---------- action rows ---------- */
+.agent-list.ui-next .agent-actions {
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.55rem 0.85rem 0.65rem;
+}
+.agent-list.ui-next .responding {
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+  margin: 0;
+  padding: 0.55rem 0.85rem 0.65rem;
+}
+
+/* ---------- empty / warning states ---------- */
+.agent-list.ui-next .empty-state {
+  color: var(--muted-foreground);
+  margin: 4rem auto;
+  max-width: 26rem;
+  text-align: center;
+}
+.agent-list.ui-next .empty-state h2 {
+  color: var(--foreground);
+  font-size: 1.15rem;
+  font-weight: 500;
+  }
+.agent-list.ui-next .empty-state ol { display: inline-block; text-align: left; }
+.agent-list.ui-next .inventory-warning {
+  background: color-mix(in srgb, var(--warning) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning) 26%, transparent);
+  border-radius: 10px;
+  color: var(--foreground);
+  display: flex;
+  flex-direction: column;
+  font-size: 0.78rem;
+  gap: 0.15rem;
+  margin-bottom: 0.5rem;
+  padding: 0.7rem 0.9rem;
+}
+.agent-list.ui-next .inventory-warning strong { font-weight: 500; }
+.agent-list.ui-next .inventory-warning span { color: var(--muted-foreground); }
+
+/* ---------- server filter chips ---------- */
+.agent-list.ui-next .server-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+}
+
+/* ---------- desktop header: actions only ---------- */
+@media (min-width: 900px) {
+  .app-header.home-header {
+    background: transparent;
+    border-bottom: 0;
+    justify-content: flex-end;
+    min-height: 0;
+    padding: 0.55rem 1.25rem 0;
+  }
+  .app-header.home-header .header-title,
+  .app-header.home-header .agent-count {
+    display: none;
+  }
+}
+
+/* the header status mark duplicates the sidebar relay dot on Home */
+@media (min-width: 900px) {
+  .app-header.home-header > .status-dot,
+  .app-header.home-header > span[class*='status-'] {
+    display: none;
+  }
+}

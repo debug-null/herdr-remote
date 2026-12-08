@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import Button from '$components/ui/Button.svelte';
   import CopyIcon from '$components/ui/CopyIcon.svelte';
   import { copyText } from '$lib/clipboard';
@@ -29,24 +30,24 @@
 
   async function copyMarkdown(entry: ConversationEntry) {
     if (!entry.text || !navigator.clipboard?.writeText) {
-      relayStore.showToast('Clipboard access is unavailable. Select the text manually.', true);
+      relayStore.showToast($i18n('settings.clipboard_unavailable'), true);
       return;
     }
     if (await copyText(entry.text)) {
-      relayStore.showToast('Markdown copied.');
+      relayStore.showToast($i18n('conversation.markdown_copied'));
     } else {
-      relayStore.showToast('Could not copy. Select it manually.', true);
+      relayStore.showToast($i18n('settings.copy_failed'), true);
     }
   }
   async function copyCode(code: string) {
     if ($securityState.locked || !navigator.clipboard?.writeText) {
-      relayStore.showToast('Clipboard access is unavailable while the app is locked.', true);
+      relayStore.showToast($i18n('conversation.clipboard_locked'), true);
       return;
     }
     if (await copyText(code)) {
-      relayStore.showToast('Code copied.');
+      relayStore.showToast($i18n('conversation.code_copied'));
     } else {
-      relayStore.showToast('Could not copy. Select it manually.', true);
+      relayStore.showToast($i18n('settings.copy_failed'), true);
     }
   }
 </script>
@@ -55,10 +56,10 @@
   <Button
     variant="ghost"
     size="sm"
-    aria-label={$speechState === 'speaking' ? 'Stop reading response' : 'Read response aloud'}
-    title={$speechState === 'speaking' ? 'Stop reading' : `Read aloud in ${speechLanguageLabel($speechLanguage)}`}
+    aria-label={$speechState === 'speaking' ? $i18n('speech.stop_reading_response') : $i18n('speech.read_aloud')}
+    title={$speechState === 'speaking' ? $i18n('speech.stop_reading') : $i18n('speech.read_in', { lang: speechLanguageLabel($speechLanguage) })}
     onclick={() => toggleSpeech(entry.text)}
-  >{$speechState === 'speaking' ? 'Stop' : 'Speak'}</Button>
+  >{$speechState === 'speaking' ? $i18n('speech.stop') : $i18n('speech.speak')}</Button>
 {/if}
 {#if entry.text}
   <Button
@@ -66,7 +67,7 @@
     variant="ghost"
     size="icon"
     aria-label={`Copy ${entry.role === 'user' ? 'your' : agentName} message as Markdown`}
-    title="Copy Markdown"
+    title={$i18n('message.copy_markdown')}
     onclick={() => copyMarkdown(entry)}
   >
     <CopyIcon />
@@ -79,7 +80,7 @@
     size="icon"
     disabled={$securityState.locked}
     aria-label={`Copy code from ${entry.role === 'user' ? 'your' : agentName} message`}
-    title="Copy code"
+    title={$i18n('message.copy_code')}
     onclick={() => copyCode(code)}
   >&lt;/&gt;</Button>
 {/if}

@@ -1,4 +1,5 @@
 import { get, writable } from 'svelte/store';
+import { t } from './i18n';
 import { base64Encode, base64UrlEncode } from './base64url';
 import { isRecord } from './record';
 import { releasePendingResources, resetPendingDeadline, registerPendingOperation } from './pending-operations';
@@ -19,6 +20,7 @@ import {
   canInviteFrom,
   importQuickSetup,
   loadRelayConfigs,
+  makeRelayId,
   MAX_PANE_SIZE_COLUMNS,
   MAX_PANE_SIZE_ROWS,
   MIN_PANE_SIZE_COLUMNS,
@@ -32,6 +34,7 @@ import {
   shouldDeferPairingConnection,
   shouldRetainSetupFragment,
 } from './config';
+import { fetchPublicUrl, isLoopbackRelayUrl, publicInvitationAddresses } from './public-url';
 import { gatewayRendezvous } from './gateway-credentials';
 import {
   BrowserDeviceCredentialStore,
@@ -49,6 +52,12 @@ import {
   type ResetDevicesIntent,
   type RevokeDeviceIntent,
 } from './device-auth';
+import {
+  fetchPairingOffer,
+  invitationFromOffer,
+  relayConfigFromOffer,
+  shouldAttemptSilentPairing,
+} from './silent-pairing';
 import {
   agentStatusGroup,
   approvalOptions,
@@ -147,7 +156,7 @@ const UTF8_ENCODER = new TextEncoder();
 // out the full handshake timeout plus backoff — the "dozens of seconds before
 // streaming resumes after sleep" a phone sees in gateway mode.
 const STALE_CONNECTING_MS = 5_000;
-const PAIRING_DEFERRED_MESSAGE = 'Add Herdr to the iPhone or iPad Home Screen, then open it there to finish pairing.';
+
 // Proof-of-life cadence for every connected relay. The gateway reaps a quiet
 // phone connection after five minutes and never pings one, so a hidden but
 // still-running page loses its socket silently and pays a full re-dial (TLS +
@@ -309,7 +318,7 @@ class RelayStore {
         const deferred = this.shouldDeferPairing(location, pairingAccepted);
         this.applyPairingDeferral(relay, location, deferred);
         if (deferred) {
-          this.showToast(PAIRING_DEFERRED_MESSAGE);
+          this.showToast(t('store.pairing_deferred'));
         } else if (invitation && !pairingAccepted) {
           try {
             this.deviceCredentials.saveInvitation(relay.id, invitation);
@@ -325,6 +334,33 @@ class RelayStore {
     }
     this.relayConfigs.set(relays);
     if (connect) this.connectAll();
+    // Fork: a loopback browser is already inside the trust boundary, so pair
+    // it silently instead of making the user scan a QR on their own screen.
+    if (shouldAttemptSilentPairing(relays, location)) void this.attemptSilentPairing();
+  }
+
+  private async attemptSilentPairing(): Promise<void> {
+    try {
+      const offer = await fetchPairingOffer(fetch);
+      if (!offer) return;
+      const setup = relayConfigFromOffer(offer, location);
+      if (!setup) return;
+      // A manual pairing that landed while the offer was in flight wins.
+      if (get(this.relayConfigs).length > 0) return;
+      const relay: RelayConfig = { ...setup, id: makeRelayId(setup.label, setup.url) };
+      const saveRelays = () => saveRelayConfigs([relay]);
+      if (offer.pairing_required) {
+        const invitation = invitationFromOffer(offer);
+        if (!invitation) return;
+        this.deviceCredentials.saveInvitation(relay.id, invitation, saveRelays);
+      } else {
+        saveRelays();
+      }
+      this.relayConfigs.set([relay]);
+      this.connectAll();
+    } catch {
+      // Silent pairing is opportunistic: any failure leaves the manual flow.
+    }
   }
 
   private shouldDeferPairing(locationValue: Pick<Location, 'hash' | 'protocol' | 'host'>, pairingAccepted: boolean): boolean {
@@ -398,7 +434,7 @@ class RelayStore {
     const setup = quickSetupConfig(location);
     const relay = setup ? this.relayForSetup(get(this.relayConfigs), setup) : undefined;
     if (!this.deferredPairingRelays.has(relayId) || relay?.id !== relayId) {
-      this.showToast('Open the invitation link again.', true);
+      this.showToast(t('store.open_invite_again'), true);
       return false;
     }
     this.deferredPairingRelays.delete(relayId);
@@ -408,17 +444,17 @@ class RelayStore {
         this.deviceCredentials.saveInvitation(relayId, invitation);
       } else if (!invitation) {
         const flow = history.state?.bootstrapPairingFlow;
-        if (typeof flow !== 'string') throw new Error('Open the invitation link again.');
+        if (typeof flow !== 'string') throw new Error(t('store.open_invite_again'));
         sessionStorage.setItem(BOOTSTRAP_PAIRING_SESSION_PREFIX + flow, relayId);
       }
     } catch (error) {
       this.deferredPairingRelays.add(relayId);
-      this.showToast(error instanceof Error ? error.message : 'Could not save browser pairing.', true);
+      this.showToast(error instanceof Error ? error.message : t('store.pairing_save_failed'), true);
       return false;
     }
     history.replaceState(history.state, '', location.pathname + location.search);
     this.connectRelay(relay);
-    this.showToast('Pairing this browser as its own device.');
+    this.showToast(t('store.pairing_own_device'));
     return true;
   }
 
@@ -456,8 +492,8 @@ class RelayStore {
     if (connect && !preserveConnection) this.connectAll(true);
     if (!preserveConnection) {
       this.showToast(deferred
-        ? PAIRING_DEFERRED_MESSAGE
-        : invitation ? 'Device invitation imported.' : 'Relay added from the setup link.');
+        ? t('store.pairing_deferred')
+        : invitation ? t('store.invite_imported') : t('store.relay_added'));
     }
     return true;
   }
@@ -524,7 +560,7 @@ class RelayStore {
     this.activitiesValue = this.activitiesValue.filter((activity) => activity.relay_id !== id);
     this.activities.set(this.activitiesValue);
     if (clearPaneAgentViewOverridesForRelay(id) === 'unavailable') {
-      this.showToast('Could not clear saved pane view preferences on this device.', true);
+      this.showToast(t('store.pane_prefs_clear_failed'), true);
     }
     // Server ids derive from label and URL, so a re-paired computer would
     // otherwise come back hidden.
@@ -724,7 +760,7 @@ class RelayStore {
     this.clearHealthTimer(connection);
     connection.status = 'disconnected';
     this.clearDelayedPaneReads(connection);
-    this.rejectPendingOperations(relay.id, detail?.reason || 'Relay disconnected');
+    this.rejectPendingOperations(relay.id, detail?.reason || t('store.relay_disconnected'));
     // The relay refuses this device's credential. Keep it until a confirmed,
     // newer invitation replaces it: gateway close reasons are not authenticated.
     if (detail?.code === 'device_unauthorized') {
@@ -831,7 +867,7 @@ class RelayStore {
     this.clearUpdateRestartTimer(connection);
     connection.transport?.close();
     this.clearStatusClocks(id);
-    this.rejectPendingOperations(id, 'Relay disconnected');
+    this.rejectPendingOperations(id, t('store.relay_disconnected'));
     this.connectionsValue.delete(id);
     this.emitConnections();
   }
@@ -986,7 +1022,7 @@ class RelayStore {
       this.connectRelay(connection.relay);
       return;
     }
-    this.retireConnection(relayId, connection, 'Relay disconnected');
+    this.retireConnection(relayId, connection, t('store.relay_disconnected'));
   }
 
   /**
@@ -1481,17 +1517,17 @@ class RelayStore {
   ): Promise<CommandResult> {
     const connection = this.connectionsValue.get(relayId);
     if (!connection || connection.status !== 'connected') {
-      return Promise.reject(new CommandError('Relay is not connected'));
+      return Promise.reject(new CommandError(t('store.relay_not_connected')));
     }
     const protocolError = relayProtocolError(connection);
     if (protocolError && !allowProtocolMismatch) return Promise.reject(new CommandError(protocolError));
     if (INVENTORY_REQUIRED_COMMANDS[String(payload.type)] && connection.inventory.state !== 'ready') {
       return Promise.reject(new CommandError(
-        connection.inventory.message || 'Herdr agent inventory is not ready on this computer',
+        connection.inventory.message || t('store.inventory_not_ready'),
       ));
     }
     if (signal?.aborted) {
-      const error = new CommandError('Conversation history request was cancelled.');
+      const error = new CommandError(t('store.history_cancelled'));
       error.code = 'request_cancelled';
       return Promise.reject(error);
     }
@@ -1515,10 +1551,10 @@ class RelayStore {
       },
       signal,
       timeoutMs,
-      timeoutMessage: 'Relay confirmation timed out',
-      sendFailureMessage: 'Could not send command to relay',
+      timeoutMessage: t('store.confirmation_timeout'),
+      sendFailureMessage: t('store.send_failed'),
       abortError: () => {
-        const error = new CommandError('Conversation history request was cancelled.');
+        const error = new CommandError(t('store.history_cancelled'));
         error.code = 'request_cancelled';
         return error;
       },
@@ -1623,9 +1659,9 @@ class RelayStore {
 
   async createDeviceInvitation(intent: CreateInvitationIntent): Promise<string> {
     const relay = get(this.relayConfigs).find((entry) => entry.id === intent.relayId);
-    if (!relay) throw new CommandError('Relay configuration is unavailable');
+    if (!relay) throw new CommandError(t('store.relay_config_unavailable'));
     if (!canInviteFrom(relay)) {
-      throw new CommandError('This computer has no address an invitation could carry');
+      throw new CommandError(t('store.no_invite_address'));
     }
     // Resolved before the relay mints anything, so a failure here leaves no
     // orphaned one-use invitation behind.
@@ -1644,7 +1680,7 @@ class RelayStore {
       || !isAuthenticationVersion(version)
       || !isAuthenticationSecret(secret)
       || !Number.isFinite(expiresAt)) {
-      throw new CommandError('Relay returned an invalid device invitation');
+      throw new CommandError(t('store.invalid_invitation'));
     }
     const params = new URLSearchParams({
       setup: secret,
@@ -1663,6 +1699,21 @@ class RelayStore {
       params.set('relay', relay.url);
     }
     const link = new URL(location.href);
+    // An invitation carrying a loopback relay URL is dead anywhere else. When
+    // the relay knows its public endpoint, the invitation points there instead
+    // so a phone scanning it can reach both the app and the relay.
+    if (!rendezvous && isLoopbackRelayUrl(relay.url)) {
+      const addresses = publicInvitationAddresses(await fetchPublicUrl());
+      if (addresses) {
+        params.set('relay', addresses.relayUrl);
+        link.protocol = 'https:';
+        link.host = new URL(addresses.webBase).host;
+        // The host setter keeps a port the loopback URL carried, so clear it.
+        link.port = '';
+        link.pathname = '/';
+        link.search = '';
+      }
+    }
     link.hash = params.toString();
     return link.toString();
   }
@@ -1709,14 +1760,14 @@ class RelayStore {
 
   async forgetCurrentDevice(relayId: string): Promise<void> {
     const current = this.deviceCredential(relayId);
-    if (!current) throw new CommandError('No enrolled device credential is stored for this relay');
+    if (!current) throw new CommandError(t('store.no_enrolled_credential'));
     await this.revokeDevice({ relayId, deviceId: current.deviceId });
   }
 
 
   sendToAgent(agent: Agent, payload: Record<string, any>, timeoutMs?: number, signal?: AbortSignal): Promise<CommandResult> {
     const identity = agentTargetPayload(agent);
-    if (!identity) return Promise.reject(new CommandError('This agent no longer has an exact terminal identity'));
+    if (!identity) return Promise.reject(new CommandError(t('store.no_exact_identity')));
     return this.sendCommand(agent.relay_id, {
       ...payload,
       pane_id: agent.raw_pane_id,
@@ -1730,7 +1781,7 @@ class RelayStore {
     const observedAt = performance.now();
     if (!target || !piPromptTarget(agent) || connection?.status !== 'connected'
       || !connection.capabilities.includes('pi_prompt_unconfirmed') || this.deviceCredential(agent.relay_id)?.role !== 'controller') {
-      throw new CommandError('Pi prompt capability is unavailable');
+      throw new CommandError(t('store.pi_unavailable'));
     }
     const transport = connection.transport;
     const result = await this.sendToAgent(agent, { type: 'get_pi_prompt_capability' });
@@ -1740,7 +1791,7 @@ class RelayStore {
       || lease.session !== target.agent_session_id || !/^[a-f0-9]{64}$/.test(lease.instance) || !Number.isInteger(lease.pid) || lease.pid <= 0
       || typeof lease.connection !== 'string' || !lease.connection || typeof lease.target_key !== 'string'
       || typeof lease.token !== 'string' || lease.token.length !== 36 || typeof lease.incarnation !== 'string' || lease.incarnation.length !== 36) {
-      throw new CommandError('Pi prompt capability changed');
+      throw new CommandError(t('store.pi_changed'));
     }
     return { lease, target, observedAt, connection, transport };
   }
@@ -1764,7 +1815,7 @@ class RelayStore {
     const delivery = piPromptDelivery(agent);
     const result = await delivery.withLock(async () => {
       if (!this.piPromptReady(agent, capability, frame) || !validPiPromptText(text)) {
-        throw Object.assign(new CommandError('Wait for fresh Pi input state; attachments and hidden input are excluded.'), { data: { not_started: true } });
+        throw Object.assign(new CommandError(t('store.pi_wait_fresh')), { data: { not_started: true } });
       }
       if (!delivery.begin()) return;
       let uncertain = true;
@@ -1780,7 +1831,7 @@ class RelayStore {
         delivery.finish(uncertain, sentAt);
       }
     });
-    if (!result) throw Object.assign(new CommandError(delivery.error || 'Check the previous Pi send first.'), { data: { not_started: true } });
+    if (!result) throw Object.assign(new CommandError(delivery.error || t('store.pi_check_previous')), { data: { not_started: true } });
     return result;
   }
 
@@ -1824,14 +1875,14 @@ class RelayStore {
   async sendSecret(agent: Agent, text: string, frame: TerminalFrame): Promise<CommandResult> {
     const connection = this.connectionsValue.get(agent.relay_id);
     if (!connection?.capabilities.includes('secret_input')) {
-      return Promise.reject(new CommandError('This relay does not support password prompts'));
+      return Promise.reject(new CommandError(t('store.no_password_support')));
     }
-    if (!text) return Promise.reject(new CommandError('Enter the password first'));
+    if (!text) return Promise.reject(new CommandError(t('store.enter_password')));
     if (!this.secretInputReady(agent, frame)) {
-      throw new CommandError('Wait for a fresh exact-target hidden prompt.');
+      throw new CommandError(t('store.wait_hidden_prompt'));
     }
     const delivery = terminalInputDelivery(agent);
-    if (!delivery.begin()) throw new CommandError('Check terminal input delivery before sending.');
+    if (!delivery.begin()) throw new CommandError(t('terminal.check_delivery'));
     this.panes.forgetObservation(frame);
     let uncertain = true;
     try {
@@ -1850,10 +1901,10 @@ class RelayStore {
   reorderTab(agent: Agent, insertIndex: number): Promise<CommandResult> {
     const connection = this.connectionsValue.get(agent.relay_id);
     if (!connection?.capabilities.includes('tab_reorder')) {
-      return Promise.reject(new CommandError('This relay does not support tab ordering'));
+      return Promise.reject(new CommandError(t('store.no_tab_ordering')));
     }
     if (!Number.isInteger(insertIndex) || insertIndex < 0) {
-      return Promise.reject(new CommandError('Tab position is invalid'));
+      return Promise.reject(new CommandError(t('store.invalid_tab_position')));
     }
     return this.sendToAgent(agent, { type: 'tab_reorder', insert_index: insertIndex });
   }
@@ -1862,7 +1913,7 @@ class RelayStore {
   async checkRelayUpdate(relayId: string): Promise<void> {
     const connection = this.connectionsValue.get(relayId);
     if (!connection?.capabilities.includes('self_update')) {
-      throw new CommandError('This relay does not support phone-driven updates yet');
+      throw new CommandError(t('store.no_phone_updates'));
     }
     const result = await this.sendCommand(relayId, { type: 'check_update' }, 30_000, true);
     if (result.data?.update && connection === this.connectionsValue.get(relayId)) {
@@ -1879,11 +1930,11 @@ class RelayStore {
   async installRelayUpdate(relayId: string): Promise<void> {
     const connection = this.connectionsValue.get(relayId);
     if (!connection?.capabilities.includes('self_update')) {
-      throw new CommandError('This relay does not support phone-driven updates yet');
+      throw new CommandError(t('store.no_phone_updates'));
     }
     const update = connection.update;
     if (update.state !== 'available' || !update.can_install || !update.target_revision) {
-      throw new CommandError(update.reason || 'No installable update is available');
+      throw new CommandError(update.reason || t('store.no_installable_update'));
     }
     rememberPendingRelayUpdate(relayId, {
       version: update.available_version,
@@ -1926,10 +1977,10 @@ class RelayStore {
   async deployAppUpdate(relayId: string, expectedVersion: string): Promise<void> {
     const connection = this.connectionsValue.get(relayId);
     if (!connection?.capabilities.includes('app_deploy') || !connection.appDeploy.configured) {
-      throw new CommandError(connection?.appDeploy.reason || 'This relay cannot deploy the phone app');
+      throw new CommandError(connection?.appDeploy.reason || t('store.cannot_deploy_app'));
     }
     if (!connection.appDeploy.revision || connection.releaseVersion !== expectedVersion) {
-      throw new CommandError('Update this deployment relay to the upstream release first');
+      throw new CommandError(t('store.update_deploy_relay_first'));
     }
     const result = await this.sendCommand(relayId, {
       type: 'deploy_app_update',
@@ -1962,7 +2013,7 @@ class RelayStore {
       resetPendingDeadline(pending, () => {
         pending.cleanup?.();
         this.pendingRequests.delete(requestId);
-        pending?.reject(dispatchedUnknownError('Relay confirmation timed out'));
+        pending?.reject(dispatchedUnknownError(t('store.confirmation_timeout')));
       }, ACCEPTED_COMMAND_TIMEOUT_MS);
       return;
     }
@@ -1980,7 +2031,7 @@ class RelayStore {
       return;
     }
     const detail = parseCommandErrorDetail(message.detail);
-    const error = new CommandError(detail || receipt.error?.code || 'Command failed');
+    const error = new CommandError(detail || receipt.error?.code || t('store.command_failed'));
     error.data = {
       phase: receipt.phase,
       ...(receipt.phase === 'failed_before_dispatch' ? { not_started: true } : {}),
@@ -2008,7 +2059,7 @@ class RelayStore {
     if (!pending || pending.relayId !== relayId) return;
     if (result.phase === 'accepted') {
       if (pending.action === 'agent_start') {
-        this.showToast('Start accepted; waiting for confirmation…');
+        this.showToast(t('store.start_accepted'));
         return;
       }
       // The relay already acted; give the final confirmation its own window
@@ -2016,16 +2067,16 @@ class RelayStore {
       resetPendingDeadline(pending, () => {
         pending.cleanup?.();
         this.pendingRequests.delete(result.request_id);
-        pending.reject(dispatchedUnknownError('Relay confirmation timed out'));
+        pending.reject(dispatchedUnknownError(t('store.confirmation_timeout')));
       }, ACCEPTED_COMMAND_TIMEOUT_MS);
-      this.showToast('Command accepted; waiting for agent…');
+      this.showToast(t('store.command_accepted'));
       return;
     }
     releasePendingResources(pending);
     this.pendingRequests.delete(result.request_id);
     if (result.ok) pending.resolve(result);
     else {
-      const error = new CommandError(result.error || 'Command failed');
+      const error = new CommandError(result.error || t('store.command_failed'));
       error.data = { ...(result.data || {}), ...(result.phase === 'not_started' ? { not_started: true } : {}) };
       if (result.phase === 'dispatched_unknown') {
         error.data = { ...(result.data || {}), dispatched_unknown: true };
@@ -2065,14 +2116,14 @@ class RelayStore {
     rows = 0,
   ): Promise<{ columns: number; rows: number }> {
     if (!get(terminalResizeSession)) {
-      throw new CommandError('Resize Session is off');
+      throw new CommandError(t('store.lease_off'));
     }
     // Only a relay that understands opt-in leases is ever asked. Older relays
     // advertise pane_size_lease and resize on any lease; they never receive
     // one from this app.
     const connection = this.connectionsValue.get(agent.relay_id);
     if (!connection?.capabilities.includes('pane_size_opt_in')) {
-      throw new CommandError('Resize Session is unavailable on this relay');
+      throw new CommandError(t('store.lease_unavailable'));
     }
     if (!Number.isInteger(columns) || columns < MIN_PANE_SIZE_COLUMNS || columns > MAX_PANE_SIZE_COLUMNS) {
       throw new CommandError(
@@ -2099,22 +2150,22 @@ class RelayStore {
     if (epoch !== this.paneLeaseEpoch || !get(terminalResizeSession)) {
       // A late reply after the switch was turned off must not reactivate
       // resizing; the pane has already been released.
-      throw new CommandError('Resize Session was turned off');
+      throw new CommandError(t('store.lease_turned_off'));
     }
     if (result.action && result.action !== 'lease_pane_size') {
-      throw new CommandError('Wrong pane-size lease confirmation');
+      throw new CommandError(t('store.lease_wrong_confirm'));
     }
     const appliedColumns = Number(result.data?.columns);
     if (!Number.isInteger(appliedColumns)
       || appliedColumns < MIN_PANE_SIZE_COLUMNS
       || appliedColumns > MAX_PANE_SIZE_COLUMNS) {
-      throw new CommandError('Relay did not confirm the applied terminal columns');
+      throw new CommandError(t('store.cols_unconfirmed'));
     }
     let appliedRows = 0;
     if (leaseRows) {
       appliedRows = Number(result.data?.rows);
       if (!Number.isInteger(appliedRows) || appliedRows < 1) {
-        throw new CommandError('Relay did not confirm the applied terminal rows');
+        throw new CommandError(t('store.rows_unconfirmed'));
       }
     }
     return { columns: appliedColumns, rows: appliedRows };
@@ -2130,7 +2181,7 @@ class RelayStore {
     }
     const result = await this.sendToAgent(agent, payload);
     if (result.action && result.action !== 'release_pane_size') {
-      throw new CommandError('Relay returned the wrong pane-size release confirmation');
+      throw new CommandError(t('store.release_wrong_confirm'));
     }
   }
 
@@ -2236,7 +2287,7 @@ class RelayStore {
     if (index < 0) return false;
     const label = choice || approvalOptions(agent)[index] || '';
     if (!label || !agent.approval_fingerprint) {
-      this.showToast('This approval no longer has an exact verified identity.', true);
+      this.showToast(t('store.approval_identity_lost'), true);
       return false;
     }
     this.markResponding(agent.pane_id);
@@ -2252,8 +2303,8 @@ class RelayStore {
         approval_fingerprint: agent.approval_fingerprint,
       }, 12_000);
       this.showToast(result.phase === 'unconfirmed'
-        ? 'Accepted; agent still appears blocked.'
-        : `Confirmed: ${label}`,
+        ? t('store.still_blocked')
+        : t('store.confirmed', { label }),
       );
       return true;
     } catch (error) {
@@ -2382,7 +2433,7 @@ class RelayStore {
 
   async listDirectories(relayId: string, path = ''): Promise<DirectoryListing> {
     const connection = this.connectionsValue.get(relayId);
-    if (!connection) throw new CommandError('Relay is not connected');
+    if (!connection) throw new CommandError(t('store.relay_not_connected'));
     const generation = ++connection.directoryGeneration;
     connection.directoryLoading = true;
     connection.directoryError = '';
@@ -2391,16 +2442,16 @@ class RelayStore {
       const result = await this.sendCommand(relayId, { type: 'list_directories', path }, 10_000);
       const rawListing = result.data;
       if (!rawListing || typeof rawListing !== 'object') {
-        throw new CommandError('Relay returned an invalid directory listing');
+        throw new CommandError(t('store.invalid_directory'));
       }
       const listing = rawListing as unknown as DirectoryListing;
       const currentPath = (listing.current as { path?: unknown } | null | undefined)?.path;
       if (typeof currentPath !== 'string' || !currentPath.trim()) {
-        throw new CommandError('Relay returned an invalid directory listing');
+        throw new CommandError(t('store.invalid_directory'));
       }
       listing.directories = Array.isArray(listing.directories) ? listing.directories : [];
       if (!this.isCurrentConnection(relayId, connection)) {
-        throw new CommandError('Relay reconnected while loading directories');
+        throw new CommandError(t('store.reconnected_listing'));
       }
       if (generation === connection.directoryGeneration) {
         connection.directoryBrowser = listing;
@@ -2448,7 +2499,7 @@ class RelayStore {
     payload: Record<string, unknown> | undefined,
   ): RelaySpeechVoice[] {
     if (!this.isCurrentConnection(relayId, connection)) {
-      throw new CommandError('Relay reconnected while managing its speech voices');
+      throw new CommandError(t('store.reconnected_voices'));
     }
     this.adoptSpeechVoices(connection, payload || {});
     this.emitConnections();
@@ -2458,7 +2509,7 @@ class RelayStore {
   private speechVoiceConnection(relayId: string): RelayConnection {
     const connection = this.connectionsValue.get(relayId);
     if (!connection?.capabilities.includes('speech_voice_management')) {
-      throw new CommandError('This relay does not support phone-managed speech voices yet');
+      throw new CommandError(t('store.no_voice_management'));
     }
     return connection;
   }
@@ -2487,7 +2538,7 @@ class RelayStore {
   async loadSlashCommands(agent: Agent, refresh = false): Promise<SlashCommandCatalog> {
     const connection = this.connectionsValue.get(agent.relay_id);
     if (!connection?.capabilities.includes('slash_commands')) {
-      throw new CommandError('This relay does not provide slash-command suggestions.');
+      throw new CommandError(t('store.no_slash_suggestions'));
     }
     const identity = inputContextIdentity(agent);
     const pending = this.pendingSlashCommands.get(agent.pane_id);
@@ -2517,7 +2568,7 @@ class RelayStore {
 
   attachmentController(agent: Agent): AttachmentBatchController {
     const target = targetRefForAgent(agent);
-    if (!target) throw new CommandError('This terminal does not have a stable attachment target.');
+    if (!target) throw new CommandError(t('store.no_attachment_target'));
     const backendTarget: TargetRef = {
       server_session_id: target.server_session_id,
       pane_id: target.pane_id,
@@ -2563,11 +2614,11 @@ class RelayStore {
   ): Promise<TResult> {
     const connection = this.connectionsValue.get(relayId);
     if (!connection || connection.status !== 'connected') {
-      return Promise.reject(new CommandError('Relay is not connected.'));
+      return Promise.reject(new CommandError(t('store.relay_not_connected')));
     }
     const protocolError = relayProtocolError(connection);
     if (protocolError) return Promise.reject(new CommandError(protocolError));
-    if (signal?.aborted) return Promise.reject(new CommandError('Attachment upload was cancelled.'));
+    if (signal?.aborted) return Promise.reject(new CommandError(t('store.upload_cancelled')));
     const requestId = commandRequestId();
     return this.sendPending<PendingUpload, TResult>({
       operations: this.pendingUploads,
@@ -2582,10 +2633,10 @@ class RelayStore {
       }),
       signal,
       timeoutMs: ATTACHMENT_UPLOAD_TIMEOUT_MS,
-      timeoutMessage: 'Attachment upload did not finish in time.',
-      sendFailureMessage: 'Could not send attachment upload request.',
+      timeoutMessage: t('store.upload_timeout'),
+      sendFailureMessage: t('store.upload_send_failed'),
       abortError: () => {
-        const error = new CommandError('Attachment upload was interrupted.');
+        const error = new CommandError(t('store.upload_interrupted'));
         error.code = 'attachment_upload_interrupted';
         return error;
       },
@@ -2605,14 +2656,14 @@ class RelayStore {
     this.pendingUploads.delete(requestId);
     const apiError = parseApiError(message.error);
     if (message.error !== undefined) {
-      const error = new CommandError(apiError?.code || 'Attachment upload failed.');
+      const error = new CommandError(apiError?.code || t('store.upload_failed'));
       error.code = apiError?.code;
       error.args = apiError?.args;
       pending.reject(error);
       return;
     }
     if (!isRecord(message.result)) {
-      const error = new CommandError('Relay returned an invalid attachment upload result.');
+      const error = new CommandError(t('store.upload_invalid_result'));
       error.code = 'attachment_invalid_response';
       pending.reject(error);
       return;

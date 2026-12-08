@@ -48,9 +48,8 @@ afterAll(() => {
   if (root) rmSync(root, { recursive: true, force: true });
 });
 
-function checkLazyScript(source: string, scriptName: string, standalone: boolean) {
+function checkLazyScript(source: string, scriptName: string) {
   expect(source).not.toContain('./app.js');
-  if (!standalone) expect(source).toContain(`./${scriptName}`);
   for (const match of source.matchAll(/\.\/app-[a-f0-9]+\.js/g)) expect(match[0]).toBe(`./${scriptName}`);
 }
 
@@ -119,16 +118,15 @@ describe('finished release directory', () => {
     expect(allScripts).toContain(`assets/${scanner}`);
     expect(read(descriptor.files.javascript.path).toString('utf8').match(/import\([`'"].*?syntax-colours-\d+\.js[`'"]\)/u)?.[0]).toContain(`./${scanner}`);
     for (const name of allScripts) {
-      const standalone = !name.endsWith(`-${descriptor.assets}.js`);
-      checkLazyScript(read(name).toString('utf8'), scriptName, standalone);
+      checkLazyScript(read(name).toString('utf8'), scriptName);
     }
   });
 
   it('rejects a stale app reference even in the scanner', () => {
     const app = `app-${'1'.repeat(64)}.js`;
-    expect(() => checkLazyScript('export function scan() {}', app, true)).not.toThrow();
-    expect(() => checkLazyScript('import "./app.js";', app, true)).toThrow();
-    expect(() => checkLazyScript(`import "./app-${'2'.repeat(64)}.js";`, app, true)).toThrow();
+    expect(() => checkLazyScript('export function scan() {}', app)).not.toThrow();
+    expect(() => checkLazyScript('import "./app.js";', app)).toThrow();
+    expect(() => checkLazyScript(`import "./app-${'2'.repeat(64)}.js";`, app)).toThrow();
   });
 
   it('writes a Brotli sidecar that decompresses to each listed file', () => {

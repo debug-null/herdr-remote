@@ -18,6 +18,7 @@ import (
 
 	herdrmobilerelay "github.com/0cv/herdr-mobile-relay"
 	"github.com/0cv/herdr-mobile-relay/internal/activity"
+	"github.com/0cv/herdr-mobile-relay/internal/adminapi"
 	"github.com/0cv/herdr-mobile-relay/internal/agentroots"
 	"github.com/0cv/herdr-mobile-relay/internal/appdeploy"
 	"github.com/0cv/herdr-mobile-relay/internal/audit"
@@ -477,6 +478,14 @@ func (s *Server) Run(ctx context.Context) error {
 	mux.HandleFunc("GET /health", s.handleHealth)
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
 	mux.HandleFunc("GET /readyz", s.handleReadyz)
+	mux.Handle("GET /api/admin/status", adminapi.RequireController(s.deviceAuth, http.HandlerFunc(s.handleAdminStatus)))
+	mux.Handle("GET /api/admin/devices", adminapi.RequireController(s.deviceAuth, http.HandlerFunc(s.handleAdminDevices)))
+	mux.Handle("POST /api/admin/pairing-link", adminapi.RequireController(s.deviceAuth, http.HandlerFunc(s.handleAdminPairingLink)))
+	mux.Handle("POST /api/admin/transport", adminapi.RequireController(s.deviceAuth, http.HandlerFunc(s.handleAdminTransport)))
+	mux.Handle("POST /api/admin/service", adminapi.RequireController(s.deviceAuth, http.HandlerFunc(s.handleAdminService)))
+	mux.Handle("/api/admin/pairing-offer", adminapi.RequireDirectLocal(http.HandlerFunc(s.handlePairingOffer)))
+	mux.HandleFunc("GET /admin", redirectAdminHash)
+	mux.HandleFunc("GET /admin/", redirectAdminHash)
 	mux.HandleFunc("/ws", s.hub.HandleWebSocket)
 	mux.HandleFunc("/", s.handleRoot)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

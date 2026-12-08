@@ -22,6 +22,7 @@
     tabName,
     waitingPreview,
   } from '$lib/agents';
+import { i18n } from '$lib/i18n';
   import { hiddenServers, homeLayout, setServerHidden } from '$lib/preferences';
   import { answerFailureToast, returnedInteraction } from '$lib/questions';
   import type { CommandError } from '$lib/command-error';
@@ -89,12 +90,12 @@
 
   const activityId = $props.id();
   const pinnedGroups = ['attention', 'blocked'] as const;
-  const workspaceStatusLabels = {
+  const workspaceStatusLabels = $derived({
     done: undefined,
-    working: 'Has a working session',
-    ready: 'Has an idle session',
-    other: 'No session state reported',
-  };
+    working: $i18n('agents.ws_working'),
+    ready: $i18n('agents.ws_ready'),
+    other: $i18n('agents.ws_other'),
+  });
   let ageTick = $state(0);
   let movingTab = $state('');
   const tabDrag = createReorderDrag();
@@ -169,7 +170,7 @@
     movingTab = sourceTabId;
     try {
       await relayStore.reorderTab(agent, insertIndex);
-      relayStore.showToast('Tab order updated on Herdr.');
+      relayStore.showToast($i18n('agents.tab_order_saved'));
     } catch (error) {
       pendingTabOrder = null;
       relayStore.showToast((error as Error).message, true);
@@ -322,7 +323,7 @@
         return;
       }
       fresh = returnedInteraction(result);
-      relayStore.showToast(...answerFailureToast({ message: 'Unexpected question result.' }, fresh, interaction));
+      relayStore.showToast(...answerFailureToast({ message: $i18n('question.unexpected_result') }, fresh, interaction));
     } catch (caught) {
       relayStore.clearResponding(agent.pane_id);
       // A follow-up question comes back as a failed answer that carries the new question.
@@ -415,11 +416,11 @@
       <article class:blocked class:compact-agent-card={compact} class:stale={!inventoryReady} class="agent-card">
         <button
           class="agent-open"
-          aria-label={`Open ${label} on ${hostLabel(agent)}`}
+          aria-label={$i18n('agents.open_on', { label, host: hostLabel(agent) })}
           aria-describedby={description}
           disabled={!inventoryReady}
           title={!inventoryReady
-            ? 'This cached agent is unavailable until Herdr inventory recovers.'
+            ? $i18n('agents.cached_unavailable')
             : reorderWorkspace ? 'Hold to reorder this tab; Alt+arrow keys also work.' : undefined}
           aria-keyshortcuts={reorderWorkspace ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
           use:reorderPress={{ workspace: reorderWorkspace, tabId: reorderTabId ?? '' }}
@@ -442,20 +443,20 @@
           </span>
         </button>
         {#if blocked && !responding.has(agent.pane_id)}
-          <div class="agent-actions" aria-label={`Actions for ${label}`}>
+          <div class="agent-actions" aria-label={$i18n('agents.actions_for', { label })}>
             {#if interaction && quickQuestion(interaction)}
               {#each interaction.options as option, position (`${interaction.id}:${option.index ?? position}`)}
                 <Button
                   size="sm"
                   disabled={!inventoryReady}
-                  title={!inventoryReady ? 'Agent controls are unavailable until Herdr inventory recovers.' : undefined}
+                  title={!inventoryReady ? $i18n('agents.controls_unavailable') : undefined}
                   onclick={() => quickAnswer(agent, interaction, Number.isInteger(option.index) ? option.index : position)}
                 >{option.label}</Button>
               {/each}
-              <Button variant="secondary" size="sm" onclick={() => onopen(agent)}>More…</Button>
+              <Button variant="secondary" size="sm" onclick={() => onopen(agent)}>{$i18n('agents.more')}</Button>
             {:else if interaction}
               <Button variant="trust" size="sm" onclick={() => onopen(agent)}>
-                {interaction.kind === 'multi_select' ? 'Choose options' : 'Choose answer'} ({interaction.options.length})
+                {$i18n(interaction.kind === 'multi_select' ? 'agents.choose_options' : 'agents.choose_answer')} ({interaction.options.length})
               </Button>
             {:else}
               {#each options as option, index (`${index}:${option}`)}
@@ -463,14 +464,14 @@
                   variant={approvalButtonVariant(option, index, options.length)}
                   size="sm"
                   disabled={!inventoryReady}
-                  title={!inventoryReady ? 'Agent controls are unavailable until Herdr inventory recovers.' : undefined}
+                  title={!inventoryReady ? $i18n('agents.controls_unavailable') : undefined}
                   onclick={() => respond(agent, index, options.length, option)}
                 >{option}</Button>
               {/each}
             {/if}
           </div>
         {:else if blocked}
-          <p class="responding" role="status">Waiting for agent…</p>
+          <p class="responding" role="status">{$i18n('agents.waiting')}</p>
         {/if}
       </article>
     {/each}
@@ -500,7 +501,7 @@
     {/each}
   </div>
   {#if !workspace.tabs.length}
-    <p class="workspace-empty">No agents are running in this workspace.</p>
+    <p class="workspace-empty">{$i18n('agents.none_in_workspace')}</p>
   {/if}
 {/snippet}
 
@@ -581,50 +582,50 @@
   </div>
 {/snippet}
 
-<main class="agent-list" aria-label="Agents">
+<main class="agent-list ui-next" aria-label={$i18n('home.agents_aria')}>
   {#if serverFilterVisible}
-    <div class="server-filters" role="group" aria-label="Show servers">
+    <div class="server-filters" role="group" aria-label={$i18n('home.show_servers')}>
       {#each allRelays as relay (relay.id)}
         {@const waiting = hiddenNeedsAttention(relay.id)}
         <Button
           variant="secondary"
           aria-pressed={!hidden.includes(relay.id)}
           onclick={() => setServerHidden(relay.id, !hidden.includes(relay.id))}
-        >{serverFilterLabel(relay)}{#if waiting}<span class="section-count" role="img" aria-label={`${waiting} need attention while hidden`}>{waiting}</span>{/if}</Button>
+        >{serverFilterLabel(relay)}{#if waiting}<span class="section-count" role="img" aria-label={$i18n('home.hidden_attention', { count: waiting })}>{waiting}</span>{/if}</Button>
       {/each}
     </div>
   {/if}
   {#each unavailableRelays as relay (relay.id)}
     {@const inventory = connections.get(relay.id)?.inventory}
     <section class="inventory-warning" role="status" aria-label={`${relay.label} agent inventory unavailable`}>
-      <strong>{relay.label} is connected, but its Herdr agent inventory is unavailable.</strong>
-      <span>{inventory?.message || 'Refresh after checking Herdr on that computer.'}</span>
-      {#if inventory?.stale}<span>Previously reported agents are shown as stale.</span>{/if}
+      <strong>{$i18n('home.inventory_unavailable', { label: relay.label })}</strong>
+      <span>{inventory?.message || $i18n('home.inventory_refresh_hint')}</span>
+      {#if inventory?.stale}<span>{$i18n('home.inventory_stale')}</span>{/if}
     </section>
   {/each}
 
   {#if serverFilterVisible && !relays.length}
-    <div class="empty-state" role="status">All servers are hidden.</div>
+    <div class="empty-state" role="status">{$i18n('home.all_hidden')}</div>
   {:else if !agents.length && !relays.length}
     <div class="empty-state">
       <span class="empty-icon" aria-hidden="true">🐑</span>
-      <h2>Herdr Mobile Relay</h2>
-      <p>Monitor and approve agents from your phone.</p>
+      <h2>{$i18n('home.app_title')}</h2>
+      <p>{$i18n('home.tagline')}</p>
       <ol>
-        <li>Run a relay on each computer.</li>
-        <li>Give each computer its own <code>wss://</code> URL.</li>
-        <li>Use each computer’s setup QR code or add the relay in Settings.</li>
+        <li>{$i18n('home.setup_step1')}</li>
+        <li>{$i18n('home.setup_step2a')}<code>wss://</code>{$i18n('home.setup_step2b')}</li>
+        <li>{$i18n('home.setup_step3')}</li>
       </ol>
       <div><ScanSetupCode /></div>
     </div>
   {:else if !agents.length && startingRelays.length}
-    <div class="empty-state" role="status">Loading agents…</div>
+    <div class="empty-state" role="status">{$i18n('home.loading_agents')}</div>
   {:else if !agents.length && readyRelays.length}
-    <div class="empty-state" role="status">No chat agents are running.</div>
+    <div class="empty-state" role="status">{$i18n('home.no_chat_agents')}</div>
   {:else if !agents.length && deferredRelays.length === relays.length}
     <div class="empty-state" role="status">
-      <p>Add Herdr to the Home Screen, then open it there to finish pairing.</p>
-      <p>This browser tab keeps the setup link unused so the installed app can redeem it.</p>
+      <p>{$i18n('home.deferred_step1')}</p>
+      <p>{$i18n('home.deferred_step2')}</p>
       {#each deferredRelays as relay (relay.id)}
         <div role="group" aria-label={relay.label}>
           <PairDeferredRelay relayId={relay.id} onPair={(id) => relayStore.pairDeferredRelay(id)} />
@@ -632,7 +633,7 @@
       {/each}
     </div>
   {:else if !agents.length && !unavailableRelays.length}
-    <div class="empty-state" role="status">Waiting for relays…</div>
+    <div class="empty-state" role="status">{$i18n('home.waiting_relays')}</div>
   {/if}
 
   {#each pinnedGroups as group (group)}
@@ -652,7 +653,7 @@
   {#if doneWorkspaces.length}
     <section class="agent-section done-section" aria-labelledby="section-done">
       <h2 id="section-done" class="section-heading">
-        <StatusMark {...agentStatusMarks.done} label={undefined} />Done
+        <StatusMark {...agentStatusMarks.done} label={undefined} />{$i18n('agents.status.done')}
         <span class="section-count">{newResultCount(doneAgents.length)}</span>
       </h2>
       {@render workspaceGrid(doneWorkspaces, true, 'done')}
@@ -662,7 +663,7 @@
   {#if workingWorkspaces.length}
     <section class="agent-section working-section" aria-labelledby="section-working">
       <h2 id="section-working" class="section-heading">
-        <StatusMark {...agentStatusMarks.working} label={undefined} />Working
+        <StatusMark {...agentStatusMarks.working} label={undefined} />{$i18n('agents.status.working')}
         <span class="section-count" aria-hidden="true">{workingAgents.length}</span>
       </h2>
       {@render workspaceGrid(workingWorkspaces, true, 'working')}
@@ -672,7 +673,7 @@
   {#if idleWorkspaces.length}
     <section class="agent-section workspace-section" aria-labelledby="workspace-section-title">
       <h2 id="workspace-section-title" class="section-heading">
-        <StatusMark {...agentStatusMarks.ready} label={undefined} />Idle
+        <StatusMark {...agentStatusMarks.ready} label={undefined} />{$i18n('agents.status.idle')}
         <span class="section-count" aria-hidden="true">{idleWorkspaces.length}</span>
       </h2>
       {@render workspaceGrid(idleWorkspaces, idleWorkspaces.length === 1, 'idle')}
@@ -680,7 +681,7 @@
   {/if}
 
   {#if mixedWorkspaces.length}
-    <section class="agent-section workspace-section" aria-label="Workspaces">
+    <section class="agent-section workspace-section" aria-label={$i18n('home.workspaces_aria')}>
       {@render workspaceGrid(mixedWorkspaces, mixedWorkspaces.length === 1, 'mixed')}
     </section>
   {/if}

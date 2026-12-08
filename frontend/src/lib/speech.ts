@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { base64Decode } from './base64url';
 import { get, writable } from 'svelte/store';
 
@@ -24,6 +25,8 @@ export const SPEECH_LANGUAGES = [
 export type SpeechState = 'off' | 'idle' | 'speaking' | 'error';
 
 export function speechLanguageLabel(code: string): string {
+  const localized = t(`speech.lang_${code}`);
+  if (localized !== `speech.lang_${code}`) return localized;
   return SPEECH_LANGUAGES.find((language) => language.code === code)?.label || code;
 }
 
@@ -120,7 +123,7 @@ function setRelaySource(blob: Blob): void {
 
 function mediaSessionPlaying(): void {
   if (!('mediaSession' in navigator)) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: 'Reading response', artist: 'Herdr Mobile Relay' });
+  navigator.mediaSession.metadata = new MediaMetadata({ title: t('speech.reading_response'), artist: 'Herdr Mobile Relay' });
   navigator.mediaSession.playbackState = 'playing';
   for (const action of ['pause', 'stop'] as MediaSessionAction[]) {
     try {
@@ -162,7 +165,7 @@ export function armSpeechKeepalive(onIssue?: (message: string) => void): void {
   setRelaySource(silentWAV());
   relayElement().play()?.catch(() => {
     if (arm !== keepaliveArm) return;
-    onIssue?.('The browser blocked background audio; reading may stop when the screen locks.');
+    onIssue?.(t('speech.background_blocked'));
   });
 }
 
@@ -204,7 +207,7 @@ export async function toggleSpeech(
   }
   const language = get(speechLanguage);
   if (!languages.includes(language)) {
-    onIssue(`This relay has no ${speechLanguageLabel(language)} voice; install a Piper voice for it on that computer.`);
+    onIssue(t('speech.no_voice', { language: speechLanguageLabel(language) }));
     return;
   }
   armSpeechKeepalive(onIssue);
@@ -212,7 +215,7 @@ export async function toggleSpeech(
   if (!speakViaRelay(text, send, onIssue)) {
     releaseSpeechKeepalive();
     if (typeof source !== 'string' && !text.trim()) {
-      onIssue(failure || 'No completed agent response is available to read aloud.');
+      onIssue(failure || t('speech.nothing_to_read'));
     }
   }
 }
@@ -252,7 +255,7 @@ async function playRelayChunks(
         cancelRelaySynthesis = pending.cancel;
       }
       const audio = String(result.data?.audio || '');
-      if (!audio) throw new Error('The relay returned no audio.');
+      if (!audio) throw new Error(t('speech.no_audio'));
       const bytes = base64Decode(audio);
       await playRelayBlob(new Blob([bytes], { type: 'audio/wav' }));
       if (generation !== speakGeneration) return;
@@ -266,7 +269,7 @@ async function playRelayChunks(
     speakGeneration++;
     speechState.set('error');
     stopPlayback();
-    onIssue?.(error instanceof Error && error.message ? error.message : 'The relay could not read this aloud.');
+    onIssue?.(error instanceof Error && error.message ? error.message : t('speech.read_failed'));
   }
 }
 
@@ -280,7 +283,7 @@ function playRelayBlob(blob: Blob): Promise<void> {
     // lets the loop observe the bumped generation and exit.
     element.onended = () => resolve();
     element.onpause = () => resolve();
-    element.onerror = () => reject(new Error('This phone could not play the relay audio.'));
+    element.onerror = () => reject(new Error(t('speech.play_failed')));
     element.play()?.catch(reject);
   });
 }

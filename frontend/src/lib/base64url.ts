@@ -1,3 +1,4 @@
+import { t } from './i18n';
 export type Base64UrlBytes = Uint8Array<ArrayBuffer>;
 
 export function base64Encode(value: ArrayBuffer | Uint8Array): string {
@@ -15,7 +16,7 @@ export function base64UrlEncode(value: ArrayBuffer | Uint8Array): string {
 
 export function base64UrlDecode(value: string): Base64UrlBytes {
   if (!/^[A-Za-z0-9_-]*$/.test(value) || value.length % 4 === 1) {
-    throw new Error('Invalid base64url value.');
+    throw new Error(t('base64url.invalid'));
   }
   const padded = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
   return base64Decode(padded);

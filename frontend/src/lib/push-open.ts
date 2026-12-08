@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { get } from 'svelte/store';
 import { parsePushOpenTarget } from './protocol';
 import { targetRefMatchesAgent } from './resource-id';
@@ -29,7 +30,7 @@ export function createPushOpenRouter() {
     try {
       const result = await relayStore.sendCommand(relayId, { type: 'push_open_ref', event_ref: eventRef });
       const target = parsePushOpenTarget(result.data?.target, relayId);
-      if (!target) throw new Error('Invalid notification target');
+      if (!target) throw new Error(t('push.invalid_target'));
       const findAgent = () => get(relayStore.agents).find(agent =>
         agent.relay_id === relayId && targetRefMatchesAgent(target, agent),
       );

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { base64UrlDecode } from './base64url';
 import { isRecord } from './record';
 
@@ -110,7 +111,7 @@ export class BrowserDeviceCredentialStore {
     const previous = this.storage.getItem(DEVICE_AUTH_STORAGE_KEY);
     const state = this.read(previous);
     state.relays[id] = entry;
-    if (entry.expiresAt <= this.now()) throw new ExpiredDeviceInvitation('The device invitation has expired.');
+    if (entry.expiresAt <= this.now()) throw new ExpiredDeviceInvitation(t('device.invite_expired'));
     this.write(state);
     try {
       saveRelay?.();
@@ -136,7 +137,7 @@ export class BrowserDeviceCredentialStore {
     const state = this.read();
     const current = state.relays[id];
     if (current?.kind !== 'invitation' || current.id !== expectedInvitationId) {
-      throw new Error('The redeemed device invitation is no longer available.');
+      throw new Error(t('device.invite_unavailable'));
     }
     const credential = credentialFromEnrollment(enrollment, this.now(), expectedInvitationId);
     state.relays[id] = credential;
@@ -148,9 +149,9 @@ export class BrowserDeviceCredentialStore {
     const id = validIdentifier(relayId, 'relay id');
     const state = this.read();
     const current = state.relays[id];
-    if (current?.kind !== 'credential') throw new Error('No device credential is stored for this relay.');
+    if (current?.kind !== 'credential') throw new Error(t('device.no_credential'));
     if (current.id !== enrollment.credentialId || current.deviceId !== enrollment.deviceId) {
-      throw new Error('The relay authenticated a different device credential.');
+      throw new Error(t('device.credential_mismatch'));
     }
     const next = credentialFromEnrollment(
       { ...enrollment, credentialSecret: current.secret },
@@ -200,9 +201,9 @@ export class BrowserDeviceCredentialStore {
 
 export function normalizeDeviceName(value: string): string {
   const name = value.trim().replace(/\s+/g, ' ');
-  if (!name) throw new Error('Enter a device name.');
-  if (name.length > 64) throw new Error('Device names must be 64 characters or fewer.');
-  if (/\p{Cc}/u.test(name)) throw new Error('Device names cannot contain control characters.');
+  if (!name) throw new Error(t('device.enter_name'));
+  if (name.length > 64) throw new Error(t('device.name_too_long'));
+  if (/\p{Cc}/u.test(name)) throw new Error(t('device.name_control_chars'));
   return name;
 }
 
@@ -221,7 +222,7 @@ export function createDeviceInvitation<TResult>(
   intent: CreateInvitationIntent,
   send: DeviceIntentHandler<CreateInvitationIntent, TResult>,
 ): Promise<TResult> {
-  if (!isDeviceRole(intent.role)) throw new Error('Choose a valid device role.');
+  if (!isDeviceRole(intent.role)) throw new Error(t('device.invalid_role'));
   return send({
     relayId: validIdentifier(intent.relayId, 'relay id'),
     name: normalizeDeviceName(intent.name),
@@ -258,14 +259,14 @@ export function commitDeviceEnrollment(
   enrollment: DeviceEnrollmentResult,
 ): RelayDeviceCredential {
   if (presented.kind === 'invitation') {
-    if (!enrollment.credentialSecret) throw new Error('Relay did not issue a device credential.');
+    if (!enrollment.credentialSecret) throw new Error(t('e2ee.no_credential_issued'));
     return store.replaceInvitation(relayId, presented.id, {
       ...enrollment,
       credentialSecret: enrollment.credentialSecret,
     });
   }
   if (enrollment.credentialSecret) {
-    throw new Error('Relay unexpectedly replaced an enrolled device credential.');
+    throw new Error(t('e2ee.credential_replaced'));
   }
   return store.updateCredential(relayId, enrollment);
 }
@@ -323,24 +324,24 @@ function validIdentifier(value: unknown, label: string): string {
 
 function validVersion(value: unknown): number {
   if (!isAuthenticationVersion(value)) {
-    throw new Error('Invalid credential version.');
+    throw new Error(t('device.bad_credential_version'));
   }
   return value;
 }
 
 function validSecret(value: unknown): string {
-  if (!isAuthenticationSecret(value)) throw new Error('Invalid device authentication secret.');
+  if (!isAuthenticationSecret(value)) throw new Error(t('device.bad_auth_secret'));
   return value;
 }
 
 function validRole(value: unknown): DeviceRole {
-  if (!isDeviceRole(value)) throw new Error('Invalid device role.');
+  if (!isDeviceRole(value)) throw new Error(t('device.bad_role'));
   return value;
 }
 
 function validLocale(value: unknown): string {
   if (!isDeviceLocale(value)) {
-    throw new Error('Invalid device locale.');
+    throw new Error(t('device.bad_locale'));
   }
   return value;
 }

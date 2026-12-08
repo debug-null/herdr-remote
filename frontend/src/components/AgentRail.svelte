@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import AgentLogo from '$components/AgentLogo.svelte';
   import StatusMark from '$components/StatusMark.svelte';
   import { agentStatusGroup, agentStatusMarks, displayName, hostLabel, sessionName, tabName } from '$lib/agents';
@@ -20,10 +21,10 @@
   const groups = $derived(workspaceGroups(agents));
 </script>
 
-<aside class="agent-rail" aria-label="Agent navigation">
+<aside class="agent-rail" aria-label={$i18n('agents.navigation')}>
   <header>
-    <strong>Agents</strong>
-    <button type="button" onclick={onjump} aria-label="Search all agents" title="Search all agents">⌕</button>
+    <strong>{$i18n('agents.title')}</strong>
+    <button type="button" onclick={onjump} aria-label={$i18n('agents.search_all')} title={$i18n('agents.search_all')}>⌕</button>
   </header>
   <div class="agent-rail-groups">
     {#each groups as group (group.key)}

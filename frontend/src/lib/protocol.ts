@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type {
   ActionReceipt,
@@ -75,7 +76,7 @@ export function parseActionReceipt(value: unknown): ActionReceipt | null {
 }
 
 export function relayProtocolError(connection: Pick<RelayConnectionView, 'protocol'> | null | undefined): string {
-  if (!connection?.protocol) return 'Waiting for the relay protocol handshake.';
+  if (!connection?.protocol) return t('protocol.waiting_handshake');
   if (connection.protocol === RELAY_PROTOCOL_VERSION) return '';
   return `Incompatible relay protocol v${connection.protocol}; this app requires v${RELAY_PROTOCOL_VERSION}.`;
 }

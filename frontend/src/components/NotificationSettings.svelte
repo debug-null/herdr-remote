@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import AppSwitch from '$components/ui/AppSwitch.svelte';
   import Button from '$components/ui/Button.svelte';
   import Card from '$components/ui/Card.svelte';
@@ -18,10 +19,10 @@
 
   type ConfigurableCategory = Exclude<PushCategory, 'brief' | 'update'>;
   const CATEGORY_LABELS: Record<ConfigurableCategory, { label: string; detail: string }> = {
-    attention: { label: 'Approval needed', detail: 'An agent needs your review.' },
-    question: { label: 'Questions', detail: 'An agent needs your answer.' },
-    finished: { label: 'Finished', detail: 'An agent finished.' },
-    test: { label: 'Test notifications', detail: 'Delivery checks for this device.' },
+    attention: { label: $i18n('notifications.cat_attention'), detail: $i18n('notifications.cat_attention_detail') },
+    question: { label: $i18n('notifications.cat_question'), detail: $i18n('notifications.cat_question_detail') },
+    finished: { label: $i18n('notifications.cat_finished'), detail: $i18n('notifications.cat_finished_detail') },
+    test: { label: $i18n('notifications.cat_test'), detail: $i18n('notifications.cat_test_detail') },
   };
   const CONFIGURABLE_CATEGORIES: ConfigurableCategory[] = ['attention', 'question', 'finished', 'test'];
 
@@ -67,10 +68,10 @@
     : undefined) || { status: 'idle' });
   const blocked = $derived(!platform.supports_push || platform.permission === 'denied');
   const deliveryHint = $derived.by(() => {
-    if (!platform.supports_push) return 'This browser cannot receive push notifications.';
-    if (platform.permission === 'denied') return 'Notifications are blocked for this site. Allow them below, then enable delivery again.';
-    if (deliveryEnabled) return 'This browser keeps per-relay subscriptions synchronized.';
-    return 'Enable delivery before testing or receiving background notifications.';
+    if (!platform.supports_push) return $i18n('notifications.hint_unsupported');
+    if (platform.permission === 'denied') return $i18n('notifications.hint_denied');
+    if (deliveryEnabled) return $i18n('notifications.hint_enabled');
+    return $i18n('notifications.hint_disabled');
   });
 
   function chooseScope(event: Event): void {
@@ -92,7 +93,7 @@
       });
     } catch {
       localPolicies = { ...localPolicies, [key]: previous };
-      policyError = 'The relay did not save this notification policy.';
+      policyError = $i18n('notifications.save_failed');
     } finally {
       saving = false;
     }
@@ -131,27 +132,26 @@
   }
 
   const testMessage = $derived.by(() => {
-    if (selectedTestState.status === 'sending') return 'Asking the relay service to send a neutral test…';
+    if (selectedTestState.status === 'sending') return $i18n('notifications.test_sending');
     if (selectedTestState.status === 'accepted') {
-      const verb = selectedTestState.result === 'queued' ? 'queued' : 'accepted';
-      return `The relay service ${verb} the test. This does not confirm that the phone displayed it.`;
+      return $i18n(selectedTestState.result === 'queued' ? 'notifications.test_queued' : 'notifications.test_accepted');
     }
-    if (selectedTestState.status === 'rejected') return `The relay could not accept the test (${selectedTestState.code}).`;
-    return 'A test reports relay service acceptance only; it cannot confirm handset display or human delivery.';
+    if (selectedTestState.status === 'rejected') return $i18n('notifications.test_rejected', { code: selectedTestState.code });
+    return $i18n('notifications.test_hint');
   });
 </script>
 
 <Card aria-labelledby="notification-settings-title">
-  <h3 id="notification-settings-title">Notifications</h3>
+  <h3 id="notification-settings-title">{$i18n('notifications.title')}</h3>
   <Button
     disabled={busy || !platform.supports_push}
     onclick={() => void ontoggle?.()}
-  >{deliveryEnabled ? 'Stop Push Notifications' : 'Enable Push Notifications'}</Button>
+  >{deliveryEnabled ? $i18n('notifications.stop') : $i18n('notifications.enable')}</Button>
   <p class="hint" role="status">{deliveryHint}</p>
 
   {#if deliveryEnabled}
     {#if scopes.length > 0 && selectedScope && selectedPolicy}
-      <label class="field-label scope-label" for="notification-scope" data-settings-context>Relay and device</label>
+      <label class="field-label scope-label" for="notification-scope" data-settings-context>{$i18n('notifications.relay_device')}</label>
       <select id="notification-scope" value={effectiveSelectedKey} onchange={chooseScope} disabled={busy || saving}>
         {#each scopes as scope (pushPolicyScopeKey(scope.relay_id, scope.device_id))}
           <option value={pushPolicyScopeKey(scope.relay_id, scope.device_id)}>
@@ -160,7 +160,7 @@
         {/each}
       </select>
 
-      <fieldset aria-label="Notification categories" disabled={busy || saving}>
+      <fieldset aria-label={$i18n('notifications.categories')} disabled={busy || saving}>
         {#each CONFIGURABLE_CATEGORIES as category (category)}
           <div class="setting-row">
             <AppSwitch
@@ -176,32 +176,32 @@
 
       <div class="grid">
         <label>
-          Settle delay
+          {$i18n('notifications.settle_delay')}
           <select value={String(selectedPolicy.settle_ms)} onchange={event => changeMilliseconds('settle_ms', event)} disabled={busy || saving}>
-            <option value="0">Immediately</option>
-            <option value="2000">2 seconds</option>
-            <option value="5000">5 seconds</option>
-            <option value="15000">15 seconds</option>
+            <option value="0">{$i18n('notifications.immediately')}</option>
+            <option value="2000">{$i18n('notifications.2_seconds')}</option>
+            <option value="5000">{$i18n('notifications.5_seconds')}</option>
+            <option value="15000">{$i18n('notifications.15_seconds')}</option>
           </select>
         </label>
         <label>
-          Cooldown
+          {$i18n('notifications.cooldown')}
           <select value={String(selectedPolicy.cooldown_ms)} onchange={event => changeMilliseconds('cooldown_ms', event)} disabled={busy || saving}>
-            <option value="0">None</option>
-            <option value="30000">30 seconds</option>
-            <option value="60000">1 minute</option>
-            <option value="300000">5 minutes</option>
+            <option value="0">{$i18n('notifications.none')}</option>
+            <option value="30000">{$i18n('notifications.30_seconds')}</option>
+            <option value="60000">{$i18n('notifications.1_minute')}</option>
+            <option value="300000">{$i18n('notifications.5_minutes')}</option>
           </select>
         </label>
         <label>
-          Snooze
+          {$i18n('notifications.snooze')}
           <select value={snoozeSelection(selectedPolicy)} onchange={changeSnooze} disabled={busy || saving}>
-            <option value="off">Not snoozed</option>
+            <option value="off">{$i18n('notifications.not_snoozed')}</option>
             {#if selectedPolicy.snoozed && selectedPolicy.snooze_until}<option value="timed">Until {new Date(selectedPolicy.snooze_until).toLocaleString()}</option>{/if}
-            <option value="3600000">For 1 hour</option>
-            <option value="28800000">For 8 hours</option>
-            <option value="86400000">For 24 hours</option>
-            <option value="global">Until I turn it back on</option>
+            <option value="3600000">{$i18n('notifications.for_1_hour')}</option>
+            <option value="28800000">{$i18n('notifications.for_8_hours')}</option>
+            <option value="86400000">{$i18n('notifications.for_24_hours')}</option>
+            <option value="global">{$i18n('notifications.until_enabled')}</option>
           </select>
         </label>
       </div>
@@ -214,38 +214,38 @@
           size="sm"
           disabled={busy || saving || selectedTestState.status === 'sending' || !selectedScope.current_device}
           onclick={sendTest}
-        >Send neutral test</Button>
+        >{$i18n('notifications.send_neutral_test')}</Button>
         {#if !selectedScope.current_device}
-          <p class="hint">Test notifications from that device.</p>
+          <p class="hint">{$i18n('notifications.test_hint')}</p>
         {/if}
       </div>
       <p class="hint" aria-live="polite">{testMessage}</p>
     {:else}
-      <p class="hint">No paired notification device is available.</p>
+      <p class="hint">{$i18n('notifications.no_device')}</p>
     {/if}
   {/if}
 
   {#if platform.platform === 'ios' && !platform.installed}
     <section class="guidance" aria-labelledby="ios-install-title">
-      <h4 id="ios-install-title">Install on iPhone or iPad first</h4>
+      <h4 id="ios-install-title">{$i18n('notifications.install_first')}</h4>
       <ol>
-        <li>Open this site in Safari on iOS or iPadOS 16.4+.</li>
-        <li>Tap Share, Add to Home Screen, then Add.</li>
-        <li>Open Herdr from the Home Screen and return here.</li>
+        <li>{$i18n('notifications.ios_step1')}</li>
+        <li>{$i18n('notifications.ios_step2')}</li>
+        <li>{$i18n('notifications.ios_step3')}</li>
       </ol>
-      <p class="hint">iOS allows Web Push only from an installed Home Screen app after a tap.</p>
+      <p class="hint">{$i18n('notifications.ios_push_hint')}</p>
     </section>
   {/if}
 
   {#if blocked}
     <section class="guidance" aria-labelledby="manual-settings-title">
-      <h4 id="manual-settings-title">Allow notifications for this app</h4>
+      <h4 id="manual-settings-title">{$i18n('notifications.allow')}</h4>
       {#if platform.platform === 'ios'}
-        <p class="hint"><strong>iPhone or iPad:</strong> In Settings, open Notifications, choose Herdr, and enable Allow Notifications.</p>
+        <p class="hint"><strong>{$i18n('notifications.iphone_ipad')}</strong> {$i18n('notifications.ios_settings_hint')}</p>
       {:else if platform.platform === 'android'}
-        <p class="hint"><strong>Android:</strong> Long-press Herdr, open App info, then Notifications. For a browser tab, use its site settings.</p>
+        <p class="hint"><strong>{$i18n('notifications.android')}</strong> {$i18n('notifications.android_hint')}</p>
       {:else}
-        <p class="hint">Use your browser's site permissions and your system's notification settings.</p>
+        <p class="hint">{$i18n('notifications.browser_hint')}</p>
       {/if}
     </section>
   {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { tick } from 'svelte';
   import AgentLogo from '$components/AgentLogo.svelte';
   import StatusMark from '$components/StatusMark.svelte';
@@ -47,14 +48,14 @@
   }
 </script>
 
-<AppDialog id="global-jump-dialog" bind:open title="Jump to agent" description="Search workspaces, projects, tabs, agents, sessions, paths, relays, and hosts.">
+<AppDialog id="global-jump-dialog" bind:open title={$i18n('jump.title')} description={$i18n('jump.description')}>
   <label class="jump-search">
-    <span class="sr-only">Search agents and workspaces</span>
-    <input bind:this={input} bind:value={query} type="search" placeholder="Search all agents…" autocomplete="off" />
+    <span class="sr-only">{$i18n('jump.search_agents_workspaces')}</span>
+    <input bind:this={input} bind:value={query} type="search" placeholder={$i18n('jump.placeholder')} autocomplete="off" />
   </label>
   <div class="jump-results" aria-live="polite">
     {#if needle && !matchingGroups.length}
-      <div class="empty-state">No matching agents.</div>
+      <div class="empty-state">{$i18n('jump.no_matches')}</div>
     {:else}
       {#each matchingGroups as group (group.key)}
         {@const visible = visibleAgents(group)}

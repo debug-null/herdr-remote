@@ -30,6 +30,7 @@ type Config struct {
 	Token             string
 	InstanceID        string
 	AllowedOrigins    []string
+	PublicURL         string
 	WebRoot           string
 	HerdrBin          string
 	SocketPath        string
@@ -87,6 +88,8 @@ func Load() (*Config, error) {
 	}
 	cfg.LogLevel = logLevel
 
+	cfg.PublicURL = strings.TrimRight(os.Getenv("HERDR_PUBLIC_URL"), "/")
+
 	if origins := os.Getenv("HERDR_ALLOWED_ORIGINS"); origins != "" {
 		for _, o := range strings.Split(origins, ",") {
 			if trimmed := strings.TrimSpace(o); trimmed != "" {
@@ -136,6 +139,19 @@ func Load() (*Config, error) {
 
 	if cfg.HerdrBin == "" {
 		cfg.HerdrBin = findHerdrBin()
+	}
+
+	if cfg.Token == "" && len(cfg.AllowedOrigins) == 0 {
+		// A tokenless relay authenticates nothing, so the Origin check is its
+		// only defence against random web pages dialling it from the browser.
+		// Default to the loopback origins of its own port: only the UI the
+		// relay itself serves can connect.
+		suffix := ":" + strconv.Itoa(cfg.Port)
+		cfg.AllowedOrigins = []string{
+			"http://127.0.0.1" + suffix,
+			"http://localhost" + suffix,
+			"http://[::1]" + suffix,
+		}
 	}
 
 	if err := cfg.validate(); err != nil {

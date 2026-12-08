@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import type { OmoTodoState } from '$lib/types';
 
   type OmoTaskStatus = OmoTodoState['phases'][number]['tasks'][number]['status'];
@@ -28,8 +29,8 @@
 <section class="omo-plan" aria-labelledby={headingId}>
   <header>
     <div>
-      <h3 id={headingId}>Oh My OpenCode plan</h3>
-      <span class="omo-read-only">Read only</span>
+      <h3 id={headingId}>{$i18n('omo.plan')}</h3>
+      <span class="omo-read-only">{$i18n('omo.read_only')}</span>
     </div>
     {#if updatedAt}
       <time datetime={plan.updated_at}>{updatedAt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</time>
@@ -41,9 +42,9 @@
       Plan unavailable{#if plan.reason_code} <code>{plan.reason_code}</code>{/if}
     </p>
   {:else if !hasTasks}
-    <p class="omo-plan-state">No todo stages were reported.</p>
+    <p class="omo-plan-state">{$i18n('omo.no_stages')}</p>
   {:else}
-    <ol class="omo-phases" aria-label="Plan stages">
+    <ol class="omo-phases" aria-label={$i18n('omo.plan_stages')}>
       {#each plan.phases as phase, phaseIndex (`${phase.name}:${phaseIndex}`)}
         <li class="omo-phase">
           <h4>{phase.name}</h4>
@@ -64,7 +65,7 @@
   {/if}
 
   {#if plan.truncated}
-    <p class="omo-plan-limit" role="status">Additional plan stages were omitted by the source.</p>
+    <p class="omo-plan-limit" role="status">{$i18n('omo.stages_omitted')}</p>
   {/if}
 </section>
 

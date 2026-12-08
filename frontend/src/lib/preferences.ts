@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { isRecord } from './record';
 import { get, writable } from 'svelte/store';
 import { AGENT_KIND_ALIASES, agentKind, type AgentKind } from './agents';
@@ -135,7 +136,7 @@ const keyRowPreference = persistedPreference(TERMINAL_KEY_ROW_KEY, readTerminalK
 export const terminalKeyRow = keyRowPreference.store;
 
 export function setTerminalKeyRow(row: readonly string[]): void {
-  if (!validKeyRow(row)) throw new Error('Invalid terminal key row.');
+  if (!validKeyRow(row)) throw new Error(t('prefs.invalid_key_row'));
   keyRowPreference.set([...row]);
 }
 
@@ -149,7 +150,7 @@ export const defaultAgentView = defaultAgentViewPreference.store;
 export const paneAgentViewOverrides = paneAgentViewPreference.store;
 const themePreference = persistedPreference<Theme>(
   THEME_KEY,
-  savedChoice(localStorage.getItem(THEME_KEY), THEMES, 'nord'),
+  savedChoice(localStorage.getItem(THEME_KEY), THEMES, 'dark'),
 );
 export const theme = themePreference.store;
 const interfaceSizePreference = persistedPreference<InterfaceSize>(

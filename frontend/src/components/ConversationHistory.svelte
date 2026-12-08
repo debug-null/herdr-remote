@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n, t } from '$lib/i18n';
   import { onMount, tick, untrack } from 'svelte';
   import PromptComposer from '$components/PromptComposer.svelte';
   import AgentInteraction from '$components/AgentInteraction.svelte';
@@ -140,7 +141,7 @@
   const delivery = $derived(inputGate.delivery);
   const inputBlocked = $derived(inputGate.blocked);
   const dispatchBlocked = $derived(promptDispatchRestriction(agent, screenPickerActive));
-  const inputPlaceholder = $derived(readOnly ? 'Reader access is read only' : 'Type a reply…');
+  const inputPlaceholder = $derived(readOnly ? $i18n('history.read_only') : $i18n('terminal.type_reply'));
   function matchesSearch(entry: ConversationEntry, needle: string): boolean {
     return `${entry.text} ${(entry.tools || []).map(tool => `${tool.name} ${tool.input || ''} ${tool.output || ''}`).join(' ')}`.toLocaleLowerCase().includes(needle);
   }
@@ -163,39 +164,39 @@
   });
   const visibleEntries = $derived(filteredEntries.slice(renderStart, renderStart + mountedEntryLimit));
   const branchUnverified = $derived(liveCapabilities?.source === 'recorded_history' && liveCapabilities.active_branch !== true);
-  const liveStatusText = $derived(liveState === 'disconnected' ? 'Disconnected — loaded history remains readable.'
-    : liveState === 'paused' ? 'Updates paused.'
-    : liveState === 'synchronizing' ? 'Synchronizing updates…'
-    : liveState === 'incomplete' ? 'Live output is incomplete — use Terminal for current activity.'
-    : liveState === 'unavailable' ? 'Live events unavailable — recorded history only.'
+  const liveStatusText = $derived(liveState === 'disconnected' ? $i18n('history.disconnected')
+    : liveState === 'paused' ? $i18n('history.paused')
+    : liveState === 'synchronizing' ? $i18n('history.synchronizing')
+    : liveState === 'incomplete' ? $i18n('history.incomplete')
+    : liveState === 'unavailable' ? $i18n('history.events_unavailable')
     : '');
   const historyBusy = $derived(requestPhase !== 'idle');
   const historyDamaged = $derived(Boolean(diagnostics?.source_truncated || diagnostics?.oversized_records || diagnostics?.corrupt_records));
   const historyStatusText = $derived.by(() => {
     if (pausedReason) return pausedReason;
-    if (latestGapOutstanding) return 'Checking for new messages…';
-    if (requestPhase === 'preparing') return 'Loading conversation context…';
-    if (contextSearching) return 'Loading conversation context…';
-    if (previewVisible && !authoritative) return 'Checking for new messages…';
-    if (requestPhase === 'older') return 'Loading earlier messages…';
-    if (requestPhase === 'initial' && !entries.length) return 'Loading conversation…';
+    if (latestGapOutstanding) return $i18n('history.checking');
+    if (requestPhase === 'preparing') return $i18n('history.loading_context');
+    if (contextSearching) return $i18n('history.loading_context');
+    if (previewVisible && !authoritative) return $i18n('history.checking');
+    if (requestPhase === 'older') return $i18n('history.loading_earlier');
+    if (requestPhase === 'initial' && !entries.length) return $i18n('history.loading');
     if (beginningReached && entries.length) {
       return historyDamaged
-        ? 'Beginning of available history reached.'
-        : 'Beginning of conversation reached.';
+        ? $i18n('history.beginning_available')
+        : $i18n('history.beginning');
     }
     return '';
   });
   const emptyHistoryText = $derived.by(() => {
     if (historyBusy || contextSearching || error || !authoritative) return '';
-    if (!available) return reason || 'Conversation history is unavailable.';
+    if (!available) return reason || $i18n('history.unavailable');
     if (entries.length && mode === 'conversation' && !modeEntries.length) {
-      return 'No user prompts or agent answers are recorded in the available history.';
+      return $i18n('history.no_prompts');
     }
     if (!entries.length) {
       return historyDamaged || diagnostics?.continuation_incomplete
-        ? 'No readable conversation messages are available in the loaded history.'
-        : 'No conversation messages have been recorded yet.';
+        ? $i18n('history.none_readable')
+        : $i18n('history.none_recorded');
     }
     return '';
   });
@@ -217,8 +218,8 @@
           if (!request.cursor && !request.signal?.aborted) headPage = page;
           return page;
         } catch (failure) {
-          if (failure instanceof CommandError && (failure.message === 'Relay is not connected'
-            || failure.message === 'Could not send command to relay'
+          if (failure instanceof CommandError && (failure.message === t('store.relay_not_connected')
+            || failure.message === t('store.send_failed')
             || (paneConnectionStatus !== 'connected' && failure.data?.dispatched_unknown === true))) {
             throw { error: { code: 'transport_disconnected', message: failure.message, retryable: true } };
           }
@@ -646,54 +647,54 @@
 <svelte:window onkeydown={dismissSearch} />
 
 <main class="conversation-page" aria-labelledby="conversation-title">
-  <h2 class="sr-only" id="conversation-title">Conversation</h2>
-  {#if branchUnverified}<small class="hint conversation-branch-trust">Branch unverified<span class="sr-only">: saved history may not reflect the current branch.</span></small>{/if}
+  <h2 class="sr-only" id="conversation-title">{$i18n('common.conversation')}</h2>
+  {#if branchUnverified}<small class="hint conversation-branch-trust">{$i18n('history.branch_unverified')}<span class="sr-only">{$i18n('history.branch_unverified_hint')}</span></small>{/if}
   {#if searchOpen}
     <div class="conversation-search">
-      <input bind:this={searchField} type="search" bind:value={query} autocomplete="off" spellcheck="false" aria-label="Search loaded conversation" placeholder="Search loaded conversation" />
-      <Button variant="secondary" size="sm" onclick={closeSearch} aria-label="Close conversation search">Close</Button>
+      <input bind:this={searchField} type="search" bind:value={query} autocomplete="off" spellcheck="false" aria-label={$i18n('history.search_loaded')} placeholder={$i18n('history.search_loaded')} />
+      <Button variant="secondary" size="sm" onclick={closeSearch} aria-label={$i18n('history.close_search')}>{$i18n('common.close')}</Button>
     </div>
   {/if}
   {#if liveStatusText}<p class="conversation-source-status" role="status">{liveStatusText}</p>{/if}
   {#if readOnly}
-    <p class="conversation-warning" role="status">Reader access is read only. Use a controller device to reply.</p>
+    <p class="conversation-warning" role="status">{$i18n('history.reader_reply')}</p>
   {/if}
   {#if previewVisible && previewHistorical && !authoritative}
-    <p class="conversation-warning" role="status">Saved history is shown while current messages are checked.</p>
+    <p class="conversation-warning" role="status">{$i18n('history.saved_while_checking')}</p>
   {/if}
 
   {#if loading && !entries.length}
-    <div class="empty-state" role="status" aria-live="polite">{historyStatusText || 'Loading conversation…'}</div>
+    <div class="empty-state" role="status" aria-live="polite">{historyStatusText || $i18n('history.loading')}</div>
   {:else if !available && !entries.length && authoritative}
-    <div class="empty-state" role="status">{reason || 'Conversation history is unavailable.'}</div>
+    <div class="empty-state" role="status">{reason || $i18n('history.unavailable')}</div>
   {:else}
     {#if sourceChangedNotice}
       <p class="conversation-warning error" role="alert">
         {sourceChangedNotice}
-        <Button variant="secondary" size="sm" onclick={requestLatest}>Reload history</Button>
+        <Button variant="secondary" size="sm" onclick={requestLatest}>{$i18n('history.reload')}</Button>
       </p>
     {/if}
     {#if hasMore && !sourceChangedNotice && preparationPolls < maxPreparationPolls && browseState !== 'preparing'}
       <div class="conversation-older">
         <Button variant="secondary" size="sm" disabled={loadingOlder || preparationPolls >= maxPreparationPolls} onclick={demandOlder}>
-          {loadingOlder ? 'Loading…' : browseState === 'failed' ? 'Retry loading' : 'Load older turns'}
+          {loadingOlder ? $i18n('history.loading_ellipsis') : browseState === 'failed' ? $i18n('history.retry') : $i18n('history.load_older')}
         </Button>
       </div>
     {/if}
     {#if nextCursor && (preparationPolls >= maxPreparationPolls || browseState === 'preparing')}
       <p class="conversation-warning" role="status">
         {#if preparationPolls >= maxPreparationPolls}
-          Preparation is paused. <Button variant="secondary" size="sm" onclick={continuePreparation}>Continue</Button>
+          Preparation is paused. <Button variant="secondary" size="sm" onclick={continuePreparation}>{$i18n('history.continue')}</Button>
         {:else}
           Preparing history ({browseProgress?.phase || 'scanning'}){#if browseProgress?.source_bytes} — {Math.min(100, Math.round((browseProgress.scanned_bytes / browseProgress.source_bytes) * 100))}% scanned{/if}…
-          <Button variant="secondary" size="sm" onclick={cancelPreparation}>Cancel</Button>
+          <Button variant="secondary" size="sm" onclick={cancelPreparation}>{$i18n('common.cancel')}</Button>
         {/if}
       </p>
     {/if}
     {#if diagnostics?.continuation_incomplete}
       <p class="conversation-warning error" role="status">
         {continuationMessage()}
-        <Button variant="secondary" size="sm" onclick={requestLatest}>Reload history</Button>
+        <Button variant="secondary" size="sm" onclick={requestLatest}>{$i18n('history.reload')}</Button>
       </p>
     {/if}
     {#if diagnostics?.oversized_records}
@@ -703,7 +704,7 @@
       <p class="conversation-warning" role="status">Some tool activity is shortened to keep this history page within its response limit{#if diagnostics?.omitted_tools} ({diagnostics.omitted_tools} tool{diagnostics.omitted_tools === 1 ? '' : 's'} omitted){/if}{#if diagnostics?.omitted_payloads}; {diagnostics.omitted_payloads} payload{diagnostics.omitted_payloads === 1 ? '' : 's'} shortened{/if}.</p>
     {/if}
     {#if diagnostics?.corrupt_records || diagnostics?.plan_corrupt}
-      <p class="conversation-warning error" role="status">Some records could not be decoded. Valid turns are shown, but the source may be damaged.</p>
+      <p class="conversation-warning error" role="status">{$i18n('history.decode_warning')}</p>
     {/if}
     {#if error && !sourceChangedNotice}
       <p class="conversation-warning error" role="alert">
@@ -732,7 +733,7 @@
       </p>
       <div class="conversation-history-sentinel" bind:this={topSentinel} aria-hidden="true"></div>
       {#if renderStart > 0}
-        <Button variant="secondary" size="sm" onclick={demandOlder}>Show earlier loaded messages</Button>
+        <Button variant="secondary" size="sm" onclick={demandOlder}>{$i18n('history.show_earlier')}</Button>
       {/if}
       {#if filteredEntries.length > mountedEntryLimit}
         <p class="conversation-source-status">Showing {renderStart + 1}–{Math.min(filteredEntries.length, renderStart + mountedEntryLimit)} of {filteredEntries.length} loaded messages. Search covers loaded history.</p>
@@ -748,15 +749,15 @@
             data-conversation-entry-id={entry.id}
           >
             <header>
-              <strong>{entry.kind === 'notice' ? 'Extension notice' : entry.role === 'user' ? 'You' : agentName}</strong>
+              <strong>{entry.kind === 'notice' ? $i18n('history.extension_notice') : entry.role === 'user' ? $i18n('history.you') : agentName}</strong>
               <span class="conversation-entry-actions">
                 {#if timestamp}<time datetime={entry.timestamp}>{timestamp}</time>{/if}
                 <ConversationMessageActions {entry} {agent} {agentName} />
               </span>
             </header>
             <ConversationMessage role={entry.role} viewState={messageStates.get(entry.id)} text={entry.text} tools={entry.tools} {showDiffs} {loadSyntax} provisional={entry.id.startsWith('live:')} highlight={query.trim()} {fileLinks} awaiting={entry.id === waitingQuestionEntryId ? (questionFormShown ? 'below' : 'elsewhere') : null} />
-            {#if entry.id.startsWith('live:')}<small>Live · not saved yet</small>{/if}
-            {#if entry.truncated}<small>Long turn truncated by the relay.</small>{/if}
+            {#if entry.id.startsWith('live:')}<small>{$i18n('history.live_unsaved')}</small>{/if}
+            {#if entry.truncated}<small>{$i18n('history.long_turn_truncated')}</small>{/if}
           </article>
         {/each}
       </div>
@@ -764,9 +765,9 @@
   {/if}
   <div class="conversation-input-area">
     {#if !readOnly && delivery.uncertain}
-      <p role="alert">Delivery is uncertain. In Terminal, tap <KeyboardIcon label="Keyboard" inline /> to check before sending.</p>
+      <p role="alert">{$i18n('history.delivery_uncertain_prefix')} <KeyboardIcon label={$i18n('common.keyboard')} inline /> {$i18n('history.delivery_uncertain_suffix')}</p>
     {:else if !readOnly && delivery.pending}
-      <p role="status">Waiting for terminal input delivery.</p>
+      <p role="status">{$i18n('history.waiting_delivery')}</p>
     {/if}
     <AgentInteraction {agent} {readOnly} responding={responding.has(agent.pane_id)} blocked={inputBlocked} />
     {#key JSON.stringify(targetRefForAgent(agent))}
@@ -775,7 +776,7 @@
         placeholder={inputPlaceholder} onsubmitted={() => { historyController?.refresh(); }} />
     {/key}
     {#if readOnly}
-      <p class="conversation-composer-status" role="status">Reader access is read only. Use a controller device to send input or answer prompts.</p>
+      <p class="conversation-composer-status" role="status">{$i18n('terminal.reader_input')}</p>
     {/if}
   </div>
 </main>

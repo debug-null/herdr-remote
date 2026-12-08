@@ -93,7 +93,16 @@ import { appScriptPattern, appStylePattern, releaseEntryPath } from './release-r
 // Raised from 176 KiB by 255 B for recent slash command suggestions.
 // Editable terminal key row and stable menu layout, with 32 B for build drift.
 // Raised from 177 KiB + 527 B for the relay-observed clocks on Home, with 32 B for build drift.
-const limit = 177 * 1024 + 740;
+// Raised from 177 KiB + 740 B for the /admin pathname dispatch (fork): the
+// management interface itself loads as a lazy chunk outside this initial
+// payload and its styles are inline so no admin CSS reaches app.css, but the
+// boot branch in main.ts still adds 444 B gzip to the single application
+// bundle every mobile user downloads. Includes 32 B for build drift.
+// Raised from 178 KiB + 121 B by 2,769 B for the Chinese-first locale
+// dictionaries (fork): translating the Home screen ships both the zh-CN and
+// en message tables in the application bundle, plus the desktop multi-column
+// media queries. Includes 32 B for build drift.
+const limit = 180 * 1024 + 874;
 const root = resolve(process.argv[2] || 'dist');
 const assetNames = await readdir(join(root, 'assets'));
 const appScript = assetNames.find((name) => appScriptPattern.test(name));

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { copyText } from '$lib/clipboard';
   import { tick } from 'svelte';
   import AppDialog from '$components/ui/AppDialog.svelte';
@@ -142,7 +143,7 @@
       status = success;
     } catch (cause) {
       error = true;
-      status = cause instanceof Error && cause.message ? cause.message : 'The device action failed.';
+      status = cause instanceof Error && cause.message ? cause.message : $i18n('device.action_failed');
     } finally {
       actionBusy = false;
     }
@@ -154,7 +155,7 @@
     if (!target) return;
     void run(
       () => renameDevice({ relayId, deviceId: target.deviceId, name }, onRename),
-      'Device name saved.',
+      $i18n('device.name_saved'),
       () => { renameOpen = false; },
     );
   }
@@ -165,7 +166,7 @@
       async () => {
         invitationLink = await createDeviceInvitation({ relayId, name: inviteName, role: inviteRole }, onInvite);
       },
-      'Invitation created. Share the one-use link below before it expires.',
+      $i18n('device.invite_created'),
       () => { inviteOpen = false; },
     );
   }
@@ -175,7 +176,7 @@
     if (!target) return;
     void run(
       () => revokeDevice({ relayId, deviceId: target.deviceId }, onRevoke),
-      `${target.name} was revoked.`,
+      $i18n('device.revoked', { name: target.name }),
       () => { revokeOpen = false; },
     );
   }
@@ -184,7 +185,7 @@
     if (resetConfirmation !== 'RESET') return;
     void run(
       () => resetDevices({ relayId }, onReset),
-      'All device credentials were reset.',
+      $i18n('device.all_reset'),
       () => { resetOpen = false; },
     );
   }
@@ -193,7 +194,7 @@
     if (!connected) return;
     void run(
       onForgetCurrent,
-      'This browser was revoked and its local credential was erased.',
+      $i18n('device.browser_revoked'),
       () => { forgetOpen = false; },
     );
   }
@@ -204,16 +205,16 @@
   });
 
   function formatDate(value: number | undefined): string {
-    if (!value) return 'Never';
+    if (!value) return $i18n('device.never');
     return dateFormatter.format(new Date(value));
   }
   async function copyInvitationLink(): Promise<void> {
     if (!invitationLink) return;
     if (await copyText(invitationLink)) {
-      status = 'Invitation link copied.';
+      status = $i18n('device.invite_copied');
       error = false;
     } else {
-      status = 'Copy failed. Select and copy the invitation link manually.';
+      status = $i18n('device.invite_copy_failed');
       error = true;
     }
   }
@@ -223,7 +224,7 @@
   <div class="device-settings">
     <header class="device-heading">
       <div>
-        <h3 id={`device-settings-${relayId}`}>Devices</h3>
+        <h3 id={`device-settings-${relayId}`}>{$i18n('devices.title')}</h3>
         <p class="hint">{relayLabel}</p>
       </div>
       {#if canAdminister}
@@ -231,16 +232,14 @@
           variant="secondary"
           size="sm"
           disabled={actionBusy || !connected || !canInvite}
-          title={canInvite ? 'Invite another device' : 'This computer has no address an invitation could carry'}
+          title={canInvite ? $i18n('device.invite_another') : $i18n('store.no_invite_address')}
           onclick={beginInvite}
-        >
-          Invite Device
-        </Button>
+        >{$i18n('devices.invite')}</Button>
       {/if}
     </header>
 
     <p class="hint storage-notice">
-      Device credentials are stored in this browser's local storage. They are revocable, but are not hardware-backed.
+      {$i18n('devices.credentials_hint')}
     </p>
 
     {#if status}
@@ -248,34 +247,34 @@
     {/if}
     {#if invitationLink}
       <div class="invitation-link" data-settings-pinned>
-        <label class="field-label" for={`device-invitation-${relayId}`}>One-use invitation link</label>
+        <label class="field-label" for={`device-invitation-${relayId}`}>{$i18n('devices.one_use_link')}</label>
         <input id={`device-invitation-${relayId}`} readonly value={invitationLink} />
         {#if invitationQr}
           <svg
             class="invitation-qr"
             viewBox={`-2 -2 ${invitationQr.size + 4} ${invitationQr.size + 4}`}
             role="img"
-            aria-label="Scan this invitation with the other device"
+            aria-label={$i18n('devices.scan_invitation')}
           >
             <rect x={-2} y={-2} width={invitationQr.size + 4} height={invitationQr.size + 4} fill="#fff" />
             <path d={invitationQr.path} fill="#000" />
           </svg>
-          <p class="hint">Scan it with the other device, or copy the link.</p>
+          <p class="hint">{$i18n('devices.scan_or_copy')}</p>
         {/if}
-        <Button variant="secondary" onclick={copyInvitationLink}>Copy link</Button>
+        <Button variant="secondary" onclick={copyInvitationLink}>{$i18n('devices.copy_link')}</Button>
       </div>
     {/if}
 
     {#if currentDevice}
-      <section class="current-summary" aria-label="Current device">
-        <span>Current device</span>
+      <section class="current-summary" aria-label={$i18n('devices.current_device')}>
+        <span>{$i18n('devices.current_device')}</span>
         <strong>{currentDevice.name}</strong>
         <span class="role role-{currentDevice.role}">{currentDevice.role === 'controller' ? 'Controller' : 'Reader'}</span>
       </section>
     {/if}
 
     <div class="device-list-heading">
-      <h4>Paired devices</h4>
+      <h4>{$i18n('devices.paired')}</h4>
       <span>{devices.length}</span>
     </div>
 
@@ -287,21 +286,21 @@
               <div class="device-primary">
                 <div class="device-name-line">
                   <strong>{device.name}</strong>
-                  {#if device.deviceId === currentDeviceId}<span class="current-label">This browser</span>{/if}
+                  {#if device.deviceId === currentDeviceId}<span class="current-label">{$i18n('devices.this_browser')}</span>{/if}
                 </div>
                 <dl>
-                  <div><dt>Role</dt><dd>{device.role === 'controller' ? 'Controller' : 'Reader'}</dd></div>
-                  <div><dt>Paired</dt><dd>{formatDate(device.pairedAt)}</dd></div>
-                  <div><dt>Last seen</dt><dd>{formatDate(device.lastSeenAt)}</dd></div>
+                  <div><dt>{$i18n('devices.role')}</dt><dd>{device.role === 'controller' ? 'Controller' : 'Reader'}</dd></div>
+                  <div><dt>{$i18n('devices.paired_state')}</dt><dd>{formatDate(device.pairedAt)}</dd></div>
+                  <div><dt>{$i18n('devices.last_seen')}</dt><dd>{formatDate(device.lastSeenAt)}</dd></div>
                 </dl>
               </div>
               {#if canAdminister}
                 <div class="device-actions">
                   <Button variant="ghost" size="sm" disabled={actionBusy || !connected} onclick={() => beginRename(device)}>
-                    Rename
+                    {$i18n('common.rename')}
                   </Button>
                   <Button variant="danger" size="sm" disabled={actionBusy || !connected} onclick={() => beginRevoke(device)}>
-                    Revoke
+                    {$i18n('devices.revoke')}
                   </Button>
                 </div>
               {/if}
@@ -310,82 +309,82 @@
         {/each}
       </ul>
     {:else}
-      <p class="hint">No paired devices were returned by this relay.</p>
+      <p class="hint">{$i18n('devices.none_returned')}</p>
     {/if}
 
     <div class="danger-actions">
       {#if currentDeviceId}
-        <Button variant="secondary" disabled={actionBusy} onclick={beginForget}>Forget This Browser</Button>
+        <Button variant="secondary" disabled={actionBusy} onclick={beginForget}>{$i18n('devices.forget')}</Button>
       {/if}
       {#if canAdminister}
         <Button variant="danger" disabled={actionBusy || !connected || devices.length === 0} onclick={beginReset}>
-          Reset All Devices
+          {$i18n('devices.reset_all')}
         </Button>
       {/if}
     </div>
   </div>
 </Card>
 
-<AppDialog id={`rename-device-${relayId}`} bind:open={renameOpen} title="Rename Device" description="Names identify paired browsers on this relay.">
+<AppDialog id={`rename-device-${relayId}`} bind:open={renameOpen} title={$i18n('devices.rename_device')} description={$i18n('devices.names_hint')}>
   <form class="form-stack" onsubmit={submitRename}>
-    <label for={`rename-device-name-${relayId}`}>Device name</label>
+    <label for={`rename-device-name-${relayId}`}>{$i18n('devices.device_name')}</label>
     <input bind:this={nameInput} id={`rename-device-name-${relayId}`} bind:value={name} maxlength="64" autocomplete="off" required />
     <div class="dialog-actions">
-      <Button type="submit" disabled={actionBusy}>Save</Button>
-      <Button variant="ghost" disabled={actionBusy} onclick={() => { renameOpen = false; }}>Cancel</Button>
+      <Button type="submit" disabled={actionBusy}>{$i18n('common.save')}</Button>
+      <Button variant="ghost" disabled={actionBusy} onclick={() => { renameOpen = false; }}>{$i18n('common.cancel')}</Button>
     </div>
   </form>
 </AppDialog>
 
-<AppDialog id={`invite-device-${relayId}`} bind:open={inviteOpen} title="Invite Device" description="Create a short-lived, one-use enrollment invitation.">
+<AppDialog id={`invite-device-${relayId}`} bind:open={inviteOpen} title={$i18n('devices.invite')} description={$i18n('devices.invite_desc')}>
   <form class="form-stack" onsubmit={submitInvite}>
-    <label for={`invite-device-name-${relayId}`}>Device name</label>
+    <label for={`invite-device-name-${relayId}`}>{$i18n('devices.device_name')}</label>
     <input bind:this={nameInput} id={`invite-device-name-${relayId}`} bind:value={inviteName} maxlength="64" autocomplete="off" required />
-    <label for={`invite-device-role-${relayId}`}>Role</label>
+    <label for={`invite-device-role-${relayId}`}>{$i18n('devices.role')}</label>
     <select id={`invite-device-role-${relayId}`} bind:value={inviteRole}>
-      <option value="reader">Reader — view only</option>
-      <option value="controller">Controller — may perform allowed actions</option>
+      <option value="reader">{$i18n('devices.reader_desc')}</option>
+      <option value="controller">{$i18n('devices.controller_desc')}</option>
     </select>
-    <p class="hint">The generated link carries the one-use secret in its URL fragment. Share it only with the intended device.</p>
+    <p class="hint">{$i18n('devices.link_secret_hint')}</p>
     <div class="dialog-actions">
-      <Button type="submit" disabled={actionBusy || !connected}>Create Invitation</Button>
-      <Button variant="ghost" disabled={actionBusy} onclick={() => { inviteOpen = false; }}>Cancel</Button>
+      <Button type="submit" disabled={actionBusy || !connected}>{$i18n('devices.create_invitation')}</Button>
+      <Button variant="ghost" disabled={actionBusy} onclick={() => { inviteOpen = false; }}>{$i18n('common.cancel')}</Button>
     </div>
   </form>
 </AppDialog>
 
-<AppDialog id={`revoke-device-${relayId}`} bind:open={revokeOpen} title="Revoke Device" description={revokeTarget ? `Revoke ${revokeTarget.name}?` : 'Revoke this device?'}>
+<AppDialog id={`revoke-device-${relayId}`} bind:open={revokeOpen} title={$i18n('devices.revoke_device')} description={revokeTarget ? $i18n('device.revoke_named', { name: revokeTarget.name }) : $i18n('device.revoke_this')}>
   <div class="form-stack">
-    <p class="warning" role="alert">This immediately closes that device's relay connection and removes its push endpoints and pending authorization.</p>
+    <p class="warning" role="alert">{$i18n('devices.revoke_effect')}</p>
     <div class="dialog-actions">
-      <Button variant="danger" disabled={actionBusy || !connected} onclick={confirmRevoke}>Confirm Revoke</Button>
-      <button class="safe-cancel" bind:this={safeButton} disabled={actionBusy} onclick={() => { revokeOpen = false; }}>Cancel</button>
+      <Button variant="danger" disabled={actionBusy || !connected} onclick={confirmRevoke}>{$i18n('devices.confirm_revoke')}</Button>
+      <button class="safe-cancel" bind:this={safeButton} disabled={actionBusy} onclick={() => { revokeOpen = false; }}>{$i18n('common.cancel')}</button>
     </div>
   </div>
 </AppDialog>
 
-<AppDialog id={`reset-devices-${relayId}`} bind:open={resetOpen} title="Reset All Devices" description="Revoke every issued device credential for this relay.">
+<AppDialog id={`reset-devices-${relayId}`} bind:open={resetOpen} title={$i18n('devices.reset_all')} description={$i18n('devices.reset_all_desc')}>
   <div class="form-stack">
-    <p class="warning" role="alert">Every paired browser, including this one, will lose access. This cannot be undone.</p>
-    <label for={`reset-device-confirmation-${relayId}`}>Type RESET to continue</label>
+    <p class="warning" role="alert">{$i18n('devices.reset_warning')}</p>
+    <label for={`reset-device-confirmation-${relayId}`}>{$i18n('devices.type_reset')}</label>
     <input id={`reset-device-confirmation-${relayId}`} bind:value={resetConfirmation} autocomplete="off" />
     <div class="dialog-actions">
-      <Button variant="danger" disabled={actionBusy || !connected || resetConfirmation !== 'RESET'} onclick={confirmReset}>Confirm Reset</Button>
-      <button class="safe-cancel" bind:this={safeButton} disabled={actionBusy} onclick={() => { resetOpen = false; }}>Cancel</button>
+      <Button variant="danger" disabled={actionBusy || !connected || resetConfirmation !== 'RESET'} onclick={confirmReset}>{$i18n('devices.confirm_reset')}</Button>
+      <button class="safe-cancel" bind:this={safeButton} disabled={actionBusy} onclick={() => { resetOpen = false; }}>{$i18n('common.cancel')}</button>
     </div>
   </div>
 </AppDialog>
 
-<AppDialog id={`forget-device-${relayId}`} bind:open={forgetOpen} title="Forget This Browser" description="Revoke this browser before erasing its local credential.">
+<AppDialog id={`forget-device-${relayId}`} bind:open={forgetOpen} title={$i18n('devices.forget')} description={$i18n('devices.forget_desc')}>
   <div class="form-stack">
     {#if connected}
-      <p class="warning" role="alert">This browser will be revoked at the relay first. Local material is erased only after revocation succeeds.</p>
+      <p class="warning" role="alert">{$i18n('devices.forget_order')}</p>
     {:else}
-      <p class="warning" role="alert">Connect to the relay to revoke this browser. Its local credential has not been erased, because offline erasure would leave an active credential behind.</p>
+      <p class="warning" role="alert">{$i18n('devices.forget_offline')}</p>
     {/if}
     <div class="dialog-actions">
-      <Button variant="danger" disabled={actionBusy || !connected} onclick={confirmForget}>Confirm Forget</Button>
-      <button class="safe-cancel" bind:this={safeButton} disabled={actionBusy} onclick={() => { forgetOpen = false; }}>Cancel</button>
+      <Button variant="danger" disabled={actionBusy || !connected} onclick={confirmForget}>{$i18n('devices.confirm_forget')}</Button>
+      <button class="safe-cancel" bind:this={safeButton} disabled={actionBusy} onclick={() => { forgetOpen = false; }}>{$i18n('common.cancel')}</button>
     </div>
   </div>
 </AppDialog>

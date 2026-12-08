@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
+  import AppShell from './ui-next/AppShell.svelte';
   import { onMount, tick } from 'svelte';
   import { get } from 'svelte/store';
   import ActivityDetail from '$components/ActivityDetail.svelte';
@@ -7,7 +9,6 @@
   import GlobalJump from '$components/GlobalJump.svelte';
   import LockScreen from '$components/LockScreen.svelte';
   import ManageDialog from '$components/ManageDialog.svelte';
-  import SettingsView from '$components/SettingsView.svelte';
   import StatusMark from '$components/StatusMark.svelte';
   import TerminalView from '$components/TerminalView.svelte';
   import UpdateProgressDialog from '$components/UpdateProgressDialog.svelte';
@@ -150,26 +151,26 @@
   const launchOffered = $derived([...$connections].some(([id, connection]) =>
     connection.status === 'connected' && !readOnlyRelayIds.has(id) && connection.capabilities.includes('agent_launch'),
   ));
-  const updateNotice = $derived(settingsLabel !== 'Settings');
+  const updateNotice = $derived(settingsLabel !== $i18n('settings.title'));
   const canFind = $derived(terminalView?.canFind() ?? false);
   const nextBlocked = $derived($currentView.view === 'terminal' && activeAgent ? terminalView?.nextBlocked() : undefined);
   const settingsInMore = $derived(!home && $currentView.view !== 'settings');
-  const moreLabel = $derived(`More${nextBlocked ? ': Next blocked' : ''}${settingsInMore && updateNotice ? `; ${settingsLabel}` : ''}`);
+  const moreLabel = $derived(`${$i18n('app.more')}${nextBlocked ? `: ${$i18n('app.next_blocked')}` : ''}${settingsInMore && updateNotice ? `; ${settingsLabel}` : ''}`);
   const historyModes = ['conversation', 'activity'] as const;
   const historyTools = $derived($currentView.view === 'history' ? historyView?.getTools() : undefined);
   const headerTitle = $derived.by(() => {
-    if ($currentView.view === 'settings') return 'Settings';
-    if ($currentView.view === 'push' || $currentView.view === 'push_unavailable') return 'Notification';
-    if ($currentView.view === 'workspaces') return 'Workspaces';
-    if ($currentView.view === 'launch') return 'Start Agent';
-    if ($currentView.view === 'activity') return 'Activity';
-    if ($currentView.view === 'activity_detail') return 'Activity';
+    if ($currentView.view === 'settings') return $i18n('settings.title');
+    if ($currentView.view === 'push' || $currentView.view === 'push_unavailable') return $i18n('app.notification');
+    if ($currentView.view === 'workspaces') return $i18n('workspace.title');
+    if ($currentView.view === 'launch') return $i18n('launch.start_agent');
+    if ($currentView.view === 'activity') return $i18n('activity.title');
+    if ($currentView.view === 'activity_detail') return $i18n('activity.title');
     if (activeAgent) return activeAgent.project || displayName(activeAgent);
-    if ($currentView.view === 'terminal') return 'Terminal';
+    if ($currentView.view === 'terminal') return $i18n('common.terminal');
     return '🐑 herdr';
   });
   const headerMeta = $derived(activeAgent
-    ? [historyTools && (historyTools.mode === 'activity' ? 'Full history' : 'Conversation'), terminalSecondaryLabel(activeAgent)].filter(Boolean).join(' · ')
+    ? [historyTools && (historyTools.mode === 'activity' ? $i18n('app.full_history') : $i18n('common.conversation')), terminalSecondaryLabel(activeAgent)].filter(Boolean).join(' · ')
     : '');
   const activeTarget = $derived(activeAgent && JSON.stringify(targetRefForAgent(activeAgent)));
   const headerIndicator = $derived.by(() => {
@@ -180,7 +181,7 @@
     }
     return {
       ...connectionMarks[inventoryUnavailable ? 'degraded' : inventoryLoading || connecting ? 'loading' : connected ? 'connected' : 'disconnected'],
-      label: `${connected}/${$relays.length} relays connected${inventoryUnavailable ? `; ${inventoryUnavailable} agent inventory unavailable` : inventoryLoading ? `; ${inventoryLoading} agent inventory loading` : connecting ? '; connecting' : ''}`,
+      label: `${$i18n('shell.relays', { connected, total: $relays.length })}${inventoryUnavailable ? $i18n('app.inventory_unavailable_suffix', { count: inventoryUnavailable }) : inventoryLoading ? $i18n('app.inventory_loading_suffix', { count: inventoryLoading }) : connecting ? $i18n('app.connecting_suffix') : ''}`,
     };
   });
 
@@ -431,7 +432,7 @@
 
 <svelte:document onclick={activateFileLink} onkeydown={activateFileLink} />
 
-<div class="app-shell">
+<AppShell>
   <header
     class="app-header"
     class:home-header={$currentView.view === 'agents'}
@@ -439,7 +440,7 @@
     data-app-build={APP_BUILD_ID}
   >
     {#if $currentView.view !== 'agents'}
-      <Button variant="ghost" size="icon" aria-label="Back" onclick={closeCurrentView}>
+      <Button variant="ghost" size="icon" aria-label={$i18n('common.back')} onclick={closeCurrentView}>
         <svg class="back-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="m15 18-6-6 6-6"></path>
         </svg>
@@ -450,15 +451,15 @@
       <h1 tabindex="-1" bind:this={headerHeading}>{headerTitle}</h1>
       {#if headerMeta}<span>{headerMeta}</span>{/if}
     </div>
-    {#if $currentView.view === 'agents'}<span class="agent-count">{connected}/{$relays.length} relays{#if $agents.length} · {$agents.length}{/if}</span>{/if}
-    <nav aria-label="Application">
+    {#if $currentView.view === 'agents'}<span class="agent-count">{$i18n('app.relays_count', { connected, total: $relays.length })}{#if $agents.length} · {$agents.length}{/if}</span>{/if}
+    <nav aria-label={$i18n('app.application')}>
       {#if $currentView.view === 'terminal'}
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Conversation history"
+          aria-label={$i18n('app.conversation_history')}
           disabled={!conversationHistoryAvailable || !activeAgent}
-          title={conversationHistoryAvailable ? 'Conversation history' : 'Conversation history is unavailable for this agent'}
+          title={conversationHistoryAvailable ? $i18n('app.conversation_history') : $i18n('app.history_unavailable')}
           onclick={() => { if (activeAgent) replaceView({ view: 'history', paneId: activeAgent.pane_id, target: targetRefForAgent(activeAgent) || undefined }); }}
         >
           <svg class="header-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -470,8 +471,8 @@
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Terminal view"
-          title="Terminal view"
+          aria-label={$i18n('app.terminal_view')}
+          title={$i18n('app.terminal_view')}
           disabled={!activeAgent}
           onclick={() => { if (activeAgent) replaceView({ view: 'terminal', paneId: activeAgent.pane_id, target: targetRefForAgent(activeAgent) || undefined }); }}
         >
@@ -485,9 +486,9 @@
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Inspect workspace"
+          aria-label={$i18n('app.inspect_workspace')}
           disabled={!workspaceInspectionAvailable}
-          title={workspaceInspectionAvailable ? 'Inspect workspace files and Git changes' : 'Workspace inspection is unavailable'}
+          title={workspaceInspectionAvailable ? $i18n('app.inspect_workspace') : $i18n('app.inspection_unavailable')}
           onclick={() => openWorkspace()}
         >
           <svg class="header-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -496,7 +497,7 @@
         </Button>
       {:else if home}
         {#if launchOffered}
-          <Button variant="ghost" size="icon" aria-label="Start agent" onclick={() => openPage('launch')}>＋</Button>
+          <Button variant="ghost" size="icon" aria-label={$i18n('app.start_agent')} onclick={() => openPage('launch')}>＋</Button>
         {/if}
         <span class="nav-button-shell">
           <Button variant="ghost" size="icon" aria-label={settingsLabel} onclick={() => openPage('settings')}>⚙</Button>
@@ -506,7 +507,7 @@
       <span class="nav-button-shell">
         <button class="button button-ghost more-trigger" type="button" bind:this={moreTrigger}
           aria-haspopup="dialog" aria-expanded={moreOpen} aria-label={moreLabel} onclick={openMore}>
-          More{#if nextBlocked}<small>Next blocked</small>{/if}
+          {$i18n('app.more')}{#if nextBlocked}<small>{$i18n('app.next_blocked')}</small>{/if}
         </button>
         {#if settingsInMore && updateNotice}<span class="nav-update-badge" aria-hidden="true"></span>{/if}
       </span>
@@ -514,12 +515,18 @@
   </header>
 
   {#if $currentView.view === 'settings'}
-    <SettingsView {readOnlyRelayIds} />
+    {#await importOrReload(() => import('$components/SettingsView.svelte'), () => get(currentView).view === 'settings')}
+      <main class="page" aria-label={$i18n('app.opening_settings')}><p role="status">{$i18n('app.loading_settings')}</p></main>
+    {:then { default: SettingsView }}
+      <SettingsView {readOnlyRelayIds} />
+    {:catch error}
+      <main class="page"><p role="alert">{error instanceof AppReloadHeld ? error.message : $i18n('app.settings_load_failed')}</p></main>
+    {/await}
   {:else if $currentView.view === 'workspaces'}
     <WorkspaceManager {readOnlyRelayIds} />
   {:else if $currentView.view === 'launch'}
     {#await importOrReload(() => import('$components/LaunchView.svelte'), () => get(currentView).view === 'launch')}
-      <main class="page" aria-label="Opening launch form"><p role="status">Loading launch form…</p></main>
+      <main class="page" aria-label={$i18n('app.opening_launch_form')}><p role="status">{$i18n('app.loading_launch_form')}</p></main>
     {:then { default: LaunchView }}
       <LaunchView
         relayId={$currentView.relayId}
@@ -528,15 +535,15 @@
         {readOnlyRelayIds}
       />
     {:catch error}
-      <main class="page"><p role="alert">{error instanceof AppReloadHeld ? error.message : 'The launch form could not be loaded. Reload the app to try again.'}</p></main>
+      <main class="page"><p role="alert">{error instanceof AppReloadHeld ? error.message : $i18n('app.launch_load_failed')}</p></main>
     {/await}
   {:else if $currentView.view === 'activity'}
     {#await importOrReload(() => import('$components/ActivityView.svelte'), () => get(currentView).view === 'activity')}
-      <main class="page"><p role="status">Loading activity…</p></main>
+      <main class="page"><p role="status">{$i18n('app.loading_activity')}</p></main>
     {:then { default: ActivityView }}
       <ActivityView />
     {:catch error}
-      <main class="page"><p role="alert">{error instanceof AppReloadHeld ? error.message : 'Activity could not be loaded. Reload the app to try again.'}</p></main>
+      <main class="page"><p role="alert">{error instanceof AppReloadHeld ? error.message : $i18n('app.activity_load_failed')}</p></main>
     {/await}
   {:else if $currentView.view === 'activity_detail'}
     <ActivityDetail key={$currentView.key} />
@@ -558,24 +565,24 @@
             : undefined}
         />
       {:else if conversationHistoryFailedRoute === openingRoute}
-        <main class="page terminal-loading" aria-label="Conversation history failed to load">
-          <p role="alert">{conversationHistoryFailure || 'Conversation history could not be loaded. Reload the app to try again.'}</p>
+        <main class="page terminal-loading" aria-label={$i18n('app.history_load_failed')}>
+          <p role="alert">{conversationHistoryFailure || $i18n('app.history_load_failed_hint')}</p>
         </main>
       {:else}
-        <main class="page terminal-loading" aria-label="Opening conversation history">
-          <p role="status">Opening conversation history…</p>
+        <main class="page terminal-loading" aria-label={$i18n('app.opening_history_label')}>
+          <p role="status">{$i18n('app.opening_history')}</p>
         </main>
       {/if}
     {/key}
   {:else if $currentView.view === 'history'}
-    <main class="page terminal-loading" aria-label="Conversation history unavailable">
-      <p role="alert">This agent is not available.</p>
-      <Button onclick={() => replaceView({ view: 'agents' })}>Back to agents</Button>
+    <main class="page terminal-loading" aria-label={$i18n('app.history_unavailable')}>
+      <p role="alert">{$i18n('app.agent_unavailable')}</p>
+      <Button onclick={() => replaceView({ view: 'agents' })}>{$i18n('app.back_to_agents')}</Button>
     </main>
   {:else if $currentView.view === 'terminal' && activeAgent && activeConnection?.status === 'connected' && activeConnection.inventory.state !== 'ready'}
-    <main class="page terminal-loading" aria-label="Agent inventory unavailable">
-      <p role="alert">{activeConnection.inventory.message || 'This computer’s Herdr agent inventory is not ready.'}</p>
-      <Button onclick={() => replaceView({ view: 'agents' })}>Back to agents</Button>
+    <main class="page terminal-loading" aria-label={$i18n('app.inventory_unavailable')}>
+      <p role="alert">{activeConnection.inventory.message || $i18n('app.inventory_not_ready')}</p>
+      <Button onclick={() => replaceView({ view: 'agents' })}>{$i18n('app.back_to_agents')}</Button>
     </main>
   {:else if $currentView.view === 'terminal' && activeAgent}
     {#key activeAgent.pane_id}
@@ -585,58 +592,58 @@
       </div>
     {/key}
   {:else if $currentView.view === 'terminal'}
-    <main class="page terminal-loading" aria-label={terminalUnavailable ? 'Agent unavailable' : 'Opening agent'}>
+    <main class="page terminal-loading" aria-label={terminalUnavailable ? $i18n('app.agent_unavailable_label') : $i18n('app.opening_agent')}>
       {#if terminalUnavailable}
-        <p role="alert">This agent is not available yet.</p>
-        <Button onclick={() => replaceView({ view: 'agents' })}>Back to agents</Button>
+        <p role="alert">{$i18n('app.agent_unavailable_yet')}</p>
+        <Button onclick={() => replaceView({ view: 'agents' })}>{$i18n('app.back_to_agents')}</Button>
       {:else}
-        <p role="status">Opening agent…</p>
+        <p role="status">{$i18n('app.opening_agent')}</p>
       {/if}
     </main>
   {:else if $currentView.view === 'push_unavailable'}
-    <main class="page terminal-loading" aria-label="Notification unavailable">
-      <p role="alert">This notification is stale, ambiguous, or no longer available. No action was taken.</p>
-      <Button onclick={() => replaceView({ view: 'agents' })}>Back to agents</Button>
+    <main class="page terminal-loading" aria-label={$i18n('app.notification_unavailable')}>
+      <p role="alert">{$i18n('app.notification_stale')}</p>
+      <Button onclick={() => replaceView({ view: 'agents' })}>{$i18n('app.back_to_agents')}</Button>
     </main>
   {:else if $currentView.view === 'push'}
-    <main class="page terminal-loading" aria-label="Opening notification">
-      <p role="status">Unlocking and validating the exact notification target…</p>
+    <main class="page terminal-loading" aria-label={$i18n('app.opening_notification')}>
+      <p role="status">{$i18n('app.unlocking_notification')}</p>
     </main>
   {:else}
     <AgentList bind:workspaceDisclosure agents={$agents} workspaces={$workspaces} relays={$relays} connections={$connections} responding={$responding} onopen={openAgent} />
   {/if}
-</div>
+</AppShell>
 
-<AppDialog id="app-more" title="More" hideTitle bind:open={moreOpen} onDismiss={focusMore}>
+<AppDialog id="app-more" title={$i18n('app.more')} hideTitle bind:open={moreOpen} onDismiss={focusMore}>
   <div class="chrome-actions" {@attach keepMoreFocus}>
     {#if blockedChoice}
       {@const { agent, target } = blockedChoice}
-      <Button variant="secondary" onclick={() => openNext(target)}>Next blocked: {homeAgentLabel(agent)} on {hostLabel(agent)}</Button>
+      <Button variant="secondary" onclick={() => openNext(target)}>{$i18n('app.next_blocked_detail', { agent: homeAgentLabel(agent), host: hostLabel(agent) })}</Button>
     {/if}
     {#if $currentView.view === 'terminal'}
-      <Button variant="secondary" disabled={!canFind} onclick={() => leaveMore(() => terminalView?.openFind())}>Find in terminal</Button>
+      <Button variant="secondary" disabled={!canFind} onclick={() => leaveMore(() => terminalView?.openFind())}>{$i18n('app.find_terminal')}</Button>
     {:else if historyTools}
-      <div class="conversation-mode" role="group" aria-label="Conversation display">
+      <div class="conversation-mode" role="group" aria-label={$i18n('app.conversation_display')}>
         {#each historyModes as mode (mode)}
           <Button variant="secondary" aria-pressed={historyTools.mode === mode} onclick={() => leaveMore(() => { historyView?.setMode(mode); focusMore(); })}>
-            {mode === 'activity' ? 'Full history' : 'Conversation'}
+            {mode === 'activity' ? $i18n('app.full_history') : $i18n('common.conversation')}
           </Button>
         {/each}
       </div>
       {#if historyTools.canSearch}
-        <Button variant="secondary" onclick={() => leaveMore(() => historyView?.openSearch())}>Search loaded conversation</Button>
+        <Button variant="secondary" onclick={() => leaveMore(() => historyView?.openSearch())}>{$i18n('app.search_loaded_conversation')}</Button>
       {/if}
     {/if}
-    <Button id="more-search-agents" variant="secondary" onclick={() => leaveMore(() => { focusMore(); jumpOpen = true; })}>Search all agents</Button>
+    <Button id="more-search-agents" variant="secondary" onclick={() => leaveMore(() => { focusMore(); jumpOpen = true; })}>{$i18n('app.search_all_agents')}</Button>
     {#if agentPage}
-      <Button variant="secondary" disabled={!activeAgent} onclick={() => leaveMore(() => { focusMore(); manageOpen = true; })}>Manage agent</Button>
+      <Button variant="secondary" disabled={!activeAgent} onclick={() => leaveMore(() => { focusMore(); manageOpen = true; })}>{$i18n('app.manage_agent')}</Button>
     {:else}
-      {#if $currentView.view !== 'workspaces'}<Button variant="secondary" onclick={() => openPage('workspaces')}>Manage workspaces</Button>{/if}
-      {#if !home && $currentView.view !== 'launch' && launchOffered}<Button variant="secondary" onclick={() => openPage('launch')}>Start agent</Button>{/if}
-      {#if $currentView.view !== 'activity'}<Button variant="secondary" onclick={() => openPage('activity')}>Activity history</Button>{/if}
+      {#if $currentView.view !== 'workspaces'}<Button variant="secondary" onclick={() => openPage('workspaces')}>{$i18n('app.manage_workspaces')}</Button>{/if}
+      {#if !home && $currentView.view !== 'launch' && launchOffered}<Button variant="secondary" onclick={() => openPage('launch')}>{$i18n('app.start_agent')}</Button>{/if}
+      {#if $currentView.view !== 'activity'}<Button variant="secondary" onclick={() => openPage('activity')}>{$i18n('app.activity_history')}</Button>{/if}
     {/if}
     {#if settingsInMore}<Button variant="secondary" onclick={() => openPage('settings')}>{settingsLabel}</Button>{/if}
-    <Button variant="ghost" onclick={() => leaveMore()}>Close</Button>
+    <Button variant="ghost" onclick={() => leaveMore()}>{$i18n('common.close')}</Button>
   </div>
 </AppDialog>
 <UpdateProgressDialog {readOnlyRelayIds} />

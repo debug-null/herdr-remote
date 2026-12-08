@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   let { root }: { root?: HTMLElement } = $props();
   let query = $state('');
   let noMatches = $state(false);
@@ -85,7 +86,7 @@
 </script>
 
 <label class="settings-search">
-  Search settings
+  {$i18n('settings.search')}
   <input type="search" bind:value={query} autocomplete="off" spellcheck="false" autocapitalize="off" />
 </label>
-<p class="settings-search-status" role="status">{noMatches ? 'No settings match.' : ''}</p>
+<p class="settings-search-status" role="status">{noMatches ? $i18n('settings.no_match') : ''}</p>

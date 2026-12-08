@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { copyText } from '$lib/clipboard';
   import { onMount } from 'svelte';
   import StatusMark from '$components/StatusMark.svelte';
@@ -49,8 +50,8 @@
 
 <main class="page activity-detail" aria-labelledby="activity-detail-title">
   {#if !activity}
-    <div class="empty-state" role="status">Loading activity…</div>
-    <Button variant="secondary" onclick={() => replaceView({ view: 'activity' })}>Back to activity</Button>
+    <div class="empty-state" role="status">{$i18n('app.loading_activity')}</div>
+    <Button variant="secondary" onclick={() => replaceView({ view: 'activity' })}>{$i18n('activity.back')}</Button>
   {:else}
     <div class="activity-detail-head">
       <StatusMark {...activityMark(activity.status)} />
@@ -65,9 +66,9 @@
 
     <div class="activity-detail-actions">
       {#if activity.pane_id && agent}
-        <Button onclick={goToThread}>Go to thread →</Button>
+        <Button onclick={goToThread}>{$i18n('activity.go_to_thread')}</Button>
       {:else if activity.pane_id}
-        <p class="activity-detail-gone">This conversation is no longer running.</p>
+        <p class="activity-detail-gone">{$i18n('activity.no_longer_running')}</p>
       {/if}
     </div>
 

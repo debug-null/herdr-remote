@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import SettingsSearch from '$components/SettingsSearch.svelte';
   import { settingsUpdateLabel } from '$lib/update-reload';
   import { copyText } from '$lib/clipboard';
@@ -15,14 +16,12 @@
   import Button from '$components/ui/Button.svelte';
   import Card from '$components/ui/Card.svelte';
   import {
-    AGENT_VIEW_LABELS,
     AGENT_VIEWS,
     APP_ASSET_VERSION,
     APP_BUILD_ID,
     APP_VERSION,
     canInviteFrom,
     HOME_LAYOUTS,
-    HOME_LAYOUT_LABELS,
     INTERFACE_SIZES,
     runningAsInstalledApp,
     TERMINAL_HISTORY_OPTIONS,
@@ -112,12 +111,12 @@
 
   function herdrWarnings(features: Record<string, { state: string; reason: string }> | undefined): string {
     const labels: Record<string, string> = {
-      ordinary_json: 'Herdr API',
-      'workspace.move_block': 'Workspace group reorder',
-      'workspace.reordered': 'Workspace reorder events',
-      'pane.read': 'Terminal reads',
-      'tab.move': 'Tab reorder',
-      'client_shell.endpoint': 'Client endpoint',
+      ordinary_json: $i18n('settings.feature_herdr_api'),
+      'workspace.move_block': $i18n('settings.feature_workspace_move'),
+      'workspace.reordered': $i18n('settings.feature_workspace_reorder'),
+      'pane.read': $i18n('settings.feature_terminal_reads'),
+      'tab.move': $i18n('settings.feature_tab_move'),
+      'client_shell.endpoint': $i18n('settings.feature_client_endpoint'),
     };
     return Object.entries(features || {})
       .filter(([, feature]) => {
@@ -130,8 +129,8 @@
       .map(([name, feature]) => {
         const label = labels[name] || name;
         const message = feature.state === 'unsupported'
-          ? feature.reason === 'method_not_supported' ? 'Server upgrade needed' : 'Server feature unavailable'
-          : feature.reason === 'reconnect_required' ? 'Rechecking after Herdr reconnect' : 'Could not check';
+          ? feature.reason === 'method_not_supported' ? $i18n('settings.feature_upgrade_needed') : $i18n('settings.feature_unavailable')
+          : feature.reason === 'reconnect_required' ? $i18n('settings.feature_rechecking') : $i18n('settings.feature_could_not_check');
         return `${label}: ${message}`;
       })
       .join(' · ');
@@ -158,15 +157,15 @@
     appUpdateChecking && previousAppUpdate ? previousAppUpdate : $appUpdate,
   );
   const wakeLockStatus = $derived.by(() => {
-    if (!$terminalWakeLock) return 'Off';
-    if (!('wakeLock' in navigator)) return 'Unavailable in this browser';
+    if (!$terminalWakeLock) return $i18n('settings.wakelock_off');
+    if (!('wakeLock' in navigator)) return $i18n('settings.wakelock_unavailable');
     return {
-      disabled: 'Ready when a visible Terminal opens',
-      unsupported: 'Unavailable in this browser',
-      requesting: 'Requesting…',
-      active: 'Active while Terminal is visible',
-      released: 'Released while Terminal is hidden or closed',
-      failed: 'Request failed',
+      disabled: $i18n('settings.wakelock_ready'),
+      unsupported: $i18n('settings.wakelock_unavailable'),
+      requesting: $i18n('settings.wakelock_requesting'),
+      active: $i18n('settings.wakelock_active'),
+      released: $i18n('settings.wakelock_released'),
+      failed: $i18n('settings.wakelock_failed'),
     }[$wakeLockState];
   });
   $effect(() => {
@@ -278,15 +277,15 @@
 
   function changeDefaultAgentView(value: AgentView): void {
     if (setDefaultAgentView(value) === 'unavailable') {
-      relayStore.showToast('Could not save the default view on this device.', true);
+      relayStore.showToast($i18n('settings.default_view_save_failed'), true);
     }
   }
 
   function updateActionLabel(action: SafeUpdateAction | null): string {
-    if (action?.kind === 'reload_app') return 'Load Update';
-    if (action?.kind === 'install_relay' && !action.appRelayId) return 'Update Relays';
-    if (!action && $appUpdate.state !== 'deployment-required') return 'Update Relays';
-    return 'Update Herdr';
+    if (action?.kind === 'reload_app') return $i18n('settings.load_update');
+    if (action?.kind === 'install_relay' && !action.appRelayId) return $i18n('settings.update_relays');
+    if (!action && $appUpdate.state !== 'deployment-required') return $i18n('settings.update_relays');
+    return $i18n('settings.update_herdr');
   }
 
   function addRelay(event: SubmitEvent) {
@@ -362,13 +361,13 @@
 
   async function copyUpdateCommand(command: string, installation: string) {
     if (!navigator.clipboard?.writeText) {
-      relayStore.showToast('Clipboard access is unavailable. Select the text manually.', true);
+      relayStore.showToast($i18n('settings.clipboard_unavailable'), true);
       return;
     }
     if (await copyText(command)) {
-      relayStore.showToast(`${installation} update command copied.`);
+      relayStore.showToast($i18n('settings.command_copied', { installation }));
     } else {
-      relayStore.showToast('Could not copy. Select it manually.', true);
+      relayStore.showToast($i18n('settings.copy_failed'), true);
     }
   }
 
@@ -405,12 +404,12 @@
     try {
       if (action.kind === 'deploy_app') {
         await relayStore.deployAppUpdate(action.relayId, action.targetVersion);
-        relayStore.showToast('Publishing the phone app. This screen will resume after it reloads.');
+        relayStore.showToast($i18n('settings.publishing_app_toast'));
       } else {
         await relayStore.installRelayUpdate(action.relayId);
-        relayStore.showToast(action.appRelayId
-          ? 'Publishing the phone app before safely updating its relay.'
-          : 'Update scheduled. Remaining relays will follow.');
+        relayStore.showToast($i18n(action.appRelayId
+          ? 'settings.publishing_before_relay_toast'
+          : 'settings.update_scheduled_toast'));
       }
     } catch (error) {
       relayStore.showToast((error as Error).message, true);
@@ -434,9 +433,9 @@
   }
 
   function speechVoiceState(voice: RelaySpeechVoice | undefined): string {
-    if (voice?.installed) return `Neural voice cached, ${speechVoiceSize(voice.bytes)}`;
-    if (voice?.bytes) return `Not downloaded - ${speechVoiceSize(voice.bytes)} download`;
-    return 'No voice on this computer';
+    if (voice?.installed) return $i18n('settings.voice_cached', { size: speechVoiceSize(voice.bytes) });
+    if (voice?.bytes) return $i18n('settings.voice_not_downloaded', { size: speechVoiceSize(voice.bytes) });
+    return $i18n('settings.voice_none');
   }
 
   async function changeSpeechVoice(relayId: string, language: string, install: boolean) {
@@ -446,7 +445,7 @@
     try {
       if (install) await relayStore.installSpeechVoice(relayId, language);
       else await relayStore.removeSpeechVoice(relayId, language);
-      relayStore.showToast(`${speechLanguageLabel(language)} voice ${install ? 'downloaded' : 'removed'}.`);
+      relayStore.showToast($i18n(install ? 'settings.voice_downloaded_toast' : 'settings.voice_removed_toast', { language: speechLanguageLabel(language) }));
     } catch (error) {
       relayStore.showToast((error as Error).message, true);
     } finally {
@@ -473,17 +472,17 @@
   });
 
   function pushStatusLabel(connection?: RelayConnectionView): string {
-    if (!connection) return 'not connected';
-    if (!pushSupported()) return 'unavailable';
-    if (connection.pushStatus === 'subscribed') return 'synced';
-    if (['syncing', 'sent'].includes(connection.pushStatus)) return 'syncing…';
-    if (connection.pushStatus === 'browser-subscribed') return 'browser subscription found';
-    if (connection.pushStatus === 'missing-config') return 'relay push unavailable';
-    if (connection.pushStatus === 'key-mismatch') return 'key changed';
-    if (connection.pushStatus === 'failed') return 'sync failed';
-    if (connection.status === 'connecting') return 'waiting for relay…';
-    if (connection.status === 'connected' && $pushPreferences.optedIn) return 'checking…';
-    return 'not synced';
+    if (!connection) return $i18n('settings.push_not_connected');
+    if (!pushSupported()) return $i18n('settings.push_unavailable');
+    if (connection.pushStatus === 'subscribed') return $i18n('settings.push_synced');
+    if (['syncing', 'sent'].includes(connection.pushStatus)) return $i18n('settings.push_syncing');
+    if (connection.pushStatus === 'browser-subscribed') return $i18n('settings.push_browser_subscribed');
+    if (connection.pushStatus === 'missing-config') return $i18n('settings.push_relay_unavailable');
+    if (connection.pushStatus === 'key-mismatch') return $i18n('settings.push_key_changed');
+    if (connection.pushStatus === 'failed') return $i18n('settings.push_sync_failed');
+    if (connection.status === 'connecting') return $i18n('settings.push_waiting');
+    if (connection.status === 'connected' && $pushPreferences.optedIn) return $i18n('settings.push_checking');
+    return $i18n('settings.push_not_synced');
   }
 
   /** Host of a ws(s) origin, without the scheme the row does not need. */
@@ -497,9 +496,11 @@
    */
   function relayPathLabel(connection: RelayConnectionView | undefined, relay: RelayConfig): string {
     if (!connection || connection.status !== 'connected') return '';
-    if (connection.path === 'websocket') return `relay URL ${originHost(relay.url)}`;
+    if (connection.path === 'websocket') return $i18n('settings.path_websocket', { host: originHost(relay.url) });
     const gateway = originHost(connection.activeGatewayUrl || relay.gatewayUrl || '');
-    return connection.path === 'webrtc' ? `direct, via ${gateway}` : `gateway ${gateway}`;
+    return connection.path === 'webrtc'
+      ? $i18n('settings.path_direct', { gateway })
+      : $i18n('settings.path_gateway', { gateway });
   }
 </script>
 
@@ -510,26 +511,26 @@
   data-app-assets={APP_ASSET_VERSION}
   data-app-build={APP_BUILD_ID}
 >
-  <h2 id="settings-title">Settings</h2>
+  <h2 id="settings-title">{$i18n('settings.title')}</h2>
   <SettingsSearch root={searchRoot} />
 
   <Card>
-    <h3>Relays</h3>
+    <h3>{$i18n('settings.relays')}</h3>
     <ScanSetupCode />
     <form class="form-stack" onsubmit={addRelay}>
-      <label for="relay-label">Relay Name</label>
+      <label for="relay-label">{$i18n('settings.relay_name')}</label>
       <input id="relay-label" bind:value={relayLabel} placeholder="Fedora" />
-      <label for="relay-url">Relay URL</label>
+      <label for="relay-url">{$i18n('settings.relay_url')}</label>
       <input id="relay-url" bind:value={relayUrl} type="url" required placeholder="wss://relay-fedora.example.com" />
-      <label for="relay-token">Relay key</label>
+      <label for="relay-token">{$i18n('settings.relay_key')}</label>
       <input id="relay-token" bind:value={relayToken} type="password" placeholder="HERDR_RELAY_TOKEN" />
       <div class="form-actions">
-        <Button type="submit">Add Relay</Button>
-        <Button variant="secondary" onclick={() => relayStore.connectAll()}>Reconnect All</Button>
+        <Button type="submit">{$i18n('settings.add_relay')}</Button>
+        <Button variant="secondary" onclick={() => relayStore.connectAll()}>{$i18n('settings.reconnect_all')}</Button>
       </div>
     </form>
     <div class="relay-list">
-      {#if !$relays.length}<p class="hint">No relays configured.</p>{/if}
+      {#if !$relays.length}<p class="hint">{$i18n('settings.no_relays')}</p>{/if}
       {#each relayRows as { relay, connection } (relay.id)}
         {@const connectionStatus = connection?.status || 'disconnected'}
         {@const inventoryPending = connectionStatus === 'connected' && connection?.inventory.state !== 'ready'}
@@ -546,10 +547,10 @@
           <StatusMark {...mark} label={inventoryPending ? undefined : `${relay.label} relay ${mark.label}`} />
           <div class="relay-info">
             <strong>{relay.label}</strong>
-            {#if connectionPath}<small>Connection: {connectionPath}</small>{/if}
+            {#if connectionPath}<small>{$i18n('settings.connection_label', { path: connectionPath })}</small>{/if}
             {#if gateways.length}
-              <small>Gateway: {connection?.gatewayVersion || 'unknown'} · Latest: {connection?.update.available_version || connection?.gatewayAvailableVersion || connection?.releaseVersion || 'unknown'}</small>
-              <ol aria-label={`Gateway candidates for ${relay.label}`}>
+              <small>{$i18n('settings.gateway_line', { version: connection?.gatewayVersion || $i18n('settings.unknown'), latest: connection?.update.available_version || connection?.gatewayAvailableVersion || connection?.releaseVersion || $i18n('settings.unknown') })}</small>
+              <ol aria-label={$i18n('settings.gateway_candidates', { label: relay.label })}>
                 {#each gateways as gateway (gateway)}
                   <li>{gateway}</li>
                 {/each}
@@ -557,40 +558,40 @@
             {:else}
               <span>{currentRelay.url}</span>
             {/if}
-            <small>Push: {pushStatusLabel(connection)}</small>
+            <small>{$i18n('settings.push_label', { status: pushStatusLabel(connection) })}</small>
             {#if connection?.authRejected}
               <small class="error" role="alert">
-                This computer refused this device. Import a new invitation link, or remove and add the relay.
+                {$i18n('settings.relay_refused')}
               </small>
             {/if}
             {#if connection?.pairingRequired}
               <small class="error" role="alert">
-                This computer needs pairing. Import a device invitation link, or remove and add the relay.
+                {$i18n('settings.relay_needs_pairing')}
               </small>
             {/if}
             {#if connection?.pairingDeferred}
               <small class="warning" role="status">
-                Waiting for the Home Screen app: add Herdr to the Home Screen and open it there to pair this computer.
+                {$i18n('settings.waiting_home_app')}
               </small>
               <PairDeferredRelay relayId={relay.id} onPair={(id) => relayStore.pairDeferredRelay(id)} />
             {/if}
             {#if inventoryPending}
               <small class="warning" role="status">
                 {connection?.inventory.state === 'error'
-                  ? connection.inventory.message || 'Herdr agent inventory unavailable.'
-                  : 'Loading Herdr agent inventory…'}
+                  ? connection.inventory.message || $i18n('settings.inventory_unavailable')
+                  : $i18n('settings.inventory_loading')}
               </small>
             {/if}
             {#if version}<small class:warning={version.tone === 'warning'} title={version.title}>{version.label}</small>{/if}
             <small>
-              <span>Herdr client: {herdr?.installed_client_version || 'unknown'}</span>
+              <span>{$i18n('settings.herdr_client', { version: herdr?.installed_client_version || $i18n('settings.unknown') })}</span>
               <span>
-                Herdr server: {herdr?.server_version || 'unavailable/unknown'}
-                {#if herdr?.server_protocol_known} · protocol {herdr.server_protocol}{/if}
-                {#if herdr?.endpoint_protocol_generation} · endpoint generation {herdr.endpoint_protocol_generation}{/if}
+                {$i18n('settings.herdr_server', { version: herdr?.server_version || $i18n('settings.unavailable_unknown') })}
+                {#if herdr?.server_protocol_known}{$i18n('settings.protocol_suffix', { version: herdr.server_protocol })}{/if}
+                {#if herdr?.endpoint_protocol_generation}{$i18n('settings.endpoint_generation_suffix', { generation: herdr.endpoint_protocol_generation })}{/if}
               </span>
             </small>
-            <small>Herdr 0.9.0 recommended.</small>
+            <small>{$i18n('settings.herdr_recommended')}</small>
             {#if herdrFeatureWarnings}
               <small class="warning herdr-feature-warning" role="status">{herdrFeatureWarnings}</small>
             {/if}
@@ -602,24 +603,24 @@
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={`How to update ${relay.label}`}
+                aria-label={$i18n('settings.how_to_update', { label: relay.label })}
                 onclick={() => showManualUpdate(relay.id)}
-              >Update Help</Button>
+              >{$i18n('settings.update_help')}</Button>
             {:else if connection?.capabilities.includes('self_update')}
               <Button
                 variant="secondary"
                 size="sm"
                 disabled={connectionStatus !== 'connected' || busyRelayId === relay.id || relayUpdateRunning(connection.update.state)}
-                aria-label={`Check ${relay.label} for updates`}
+                aria-label={$i18n('settings.check_relay_updates', { label: relay.label })}
                 onclick={() => checkRelayUpdate(relay.id)}
-              >Check</Button>
+              >{$i18n('common.check')}</Button>
             {/if}
-            <Button variant="danger" size="sm" aria-label={`Remove ${relay.label}`} onclick={() => requestRelayRemoval(relay.id)}>Remove</Button>
+            <Button variant="danger" size="sm" aria-label={`${$i18n('common.remove')} ${relay.label}`} onclick={() => requestRelayRemoval(relay.id)}>{$i18n('common.remove')}</Button>
           </div>
         </article>
       {/each}
     </div>
-    <p class="hint">Use one relay URL per computer. Relay keys stay in this browser’s local storage and encrypt relay messages end to end.</p>
+    <p class="hint">{$i18n('settings.relay_urls_hint')}</p>
   </Card>
   {#each relayRows as { relay, connection } (relay.id)}
     {#if connection?.capabilities.includes('pi_integration')}
@@ -650,49 +651,49 @@
 
 
   <Card>
-    <h3>Agents</h3>
+    <h3>{$i18n('settings.agents')}</h3>
     <fieldset class="choice-grid compact-grid">
-      <legend>Default View</legend>
+      <legend>{$i18n('settings.default_view')}</legend>
       {#each AGENT_VIEWS as item (item)}
         <button
           class:active={$defaultAgentView === item}
           type="button"
           aria-pressed={$defaultAgentView === item}
           onclick={() => changeDefaultAgentView(item)}
-        >{AGENT_VIEW_LABELS[item]}</button>
+        >{$i18n(item === 'terminal' ? 'common.terminal' : 'common.conversation')}</button>
       {/each}
     </fieldset>
-    <p class="hint">Saved on this device. Used when opening an agent unless that pane has its own setting. Conversation falls back to Terminal when a native transcript is unavailable.</p>
+    <p class="hint">{$i18n('settings.default_view_hint')}</p>
   </Card>
 
   <Card>
-    <h3>Appearance</h3>
+    <h3>{$i18n('settings.appearance')}</h3>
     <fieldset class="choice-grid">
-      <legend>Theme</legend>
+      <legend>{$i18n('settings.theme')}</legend>
       {#each THEMES as item (item)}
-        <button class:active={$theme === item} type="button" aria-pressed={$theme === item} onclick={() => setTheme(item as Theme)}>{item}</button>
+        <button class:active={$theme === item} type="button" aria-pressed={$theme === item} onclick={() => setTheme(item as Theme)}>{$i18n(`settings.theme_${item}`)}</button>
       {/each}
     </fieldset>
     <fieldset class="choice-grid compact-grid">
-      <legend>Interface Size</legend>
+      <legend>{$i18n('settings.interface_size')}</legend>
       {#each INTERFACE_SIZES as item (item)}
-        <button class:active={$interfaceSize === item} type="button" aria-pressed={$interfaceSize === item} onclick={() => setInterfaceSize(item as InterfaceSize)}>{item.charAt(0).toUpperCase() + item.slice(1)}</button>
+        <button class:active={$interfaceSize === item} type="button" aria-pressed={$interfaceSize === item} onclick={() => setInterfaceSize(item as InterfaceSize)}>{$i18n(`settings.interface_${item}`)}</button>
       {/each}
     </fieldset>
     <fieldset class="choice-grid compact-grid">
-      <legend>Home Workspaces</legend>
+      <legend>{$i18n('settings.home_workspaces')}</legend>
       {#each HOME_LAYOUTS as item (item)}
         <button
           class:active={$homeLayout === item}
           type="button"
           aria-pressed={$homeLayout === item}
           onclick={() => setHomeLayout(item as HomeLayout)}
-        >{HOME_LAYOUT_LABELS[item]}</button>
+        >{$i18n(item === 'state' ? 'settings.layout_state' : 'settings.layout_mixed')}</button>
       {/each}
     </fieldset>
-    <p class="hint">By State separates Done, Working, and Idle workspace sections. Mixed shows each workspace once with a dot for its most notable session: done, then working, then idle. Agents needing input always stay on top.</p>
+    <p class="hint">{$i18n('settings.home_layout_hint')}</p>
     <fieldset class="choice-grid history-grid">
-      <legend>Terminal History</legend>
+      <legend>{$i18n('settings.terminal_history')}</legend>
       {#each TERMINAL_HISTORY_OPTIONS as item (item)}
         <button
           class:active={$terminalHistoryLines === item}
@@ -702,9 +703,9 @@
         >{item}</button>
       {/each}
     </fieldset>
-    <p class="hint">Lines kept in the terminal view. Direct connections honor the selected limit; gateway transport caps each read at 1,000 lines to bound relayed traffic. Use Copy or Conversation History for clean response text.</p>
+    <p class="hint">{$i18n('settings.terminal_history_hint')}</p>
     <fieldset class="choice-grid history-grid refresh-grid">
-      <legend>Terminal Refresh</legend>
+      <legend>{$i18n('settings.terminal_refresh')}</legend>
       {#each TERMINAL_REFRESH_OPTIONS as item (item)}
         <button
           class:active={$terminalRefreshInterval === item}
@@ -714,39 +715,39 @@
         >{TERMINAL_REFRESH_LABELS[item]}</button>
       {/each}
     </fieldset>
-    <p class="hint">How often the relay checks the visible pane. 250 ms is balanced; faster refresh uses more computer and phone CPU during active output.</p>
+    <p class="hint">{$i18n('settings.terminal_refresh_hint')}</p>
     <AppSwitch
       checked={$terminalResizeSession}
-      label="Resize Session"
+      label={$i18n('settings.resize_session')}
       descriptionId="resize-session-hint"
       onchange={(value) => {
-        if (setTerminalResizeSession(value) === 'unavailable') relayStore.showToast('Resize Session preference could not be saved.');
+        if (setTerminalResizeSession(value) === 'unavailable') relayStore.showToast($i18n('settings.resize_save_failed'));
       }}
     />
-    <p class="hint" id="resize-session-hint">On by default, saved on this device. Resizes the shared terminal to fit this phone while the phone has it open. Until the phone lets go, the laptop and SSH views of that pane look garbled, and agents may leave narrow copies of their output in the scrollback. Resizing may truncate scrollback and lose older output. The previous size is restored when the phone leaves the pane, unless it was changed on the laptop meanwhile. Unavailable on relays that do not support it. When off, controller terminals keep the desktop width and scroll horizontally; read-only reader panes wrap to the phone width.</p>
+    <p class="hint" id="resize-session-hint">{$i18n('settings.resize_session_hint')}</p>
     <AppSwitch
       checked={$terminalHeightLease}
       disabled={!$terminalResizeSession || !heightLeaseSupported}
-      label="Lease Terminal Height"
+      label={$i18n('settings.lease_terminal_height')}
       descriptionId="height-lease-hint"
       onchange={(value) => setTerminalHeightLease(value)}
     />
-    <p class="hint" id="height-lease-hint">Also fits the shared terminal's height to this phone. Requires Resize Session and a connected relay that supports it. The checked preference is remembered but inactive while Resize Session is off. Height changes can strand duplicate inline-agent status bars in the scrollback.</p>
+    <p class="hint" id="height-lease-hint">{$i18n('settings.height_lease_hint')}</p>
     <AppSwitch
       checked={$terminalWakeLock}
-      label="Keep Screen Awake"
+      label={$i18n('settings.keep_screen_awake')}
       descriptionId="wake-lock-hint"
       onchange={(value) => setTerminalWakeLock(value)}
     />
-    <p class="hint" id="wake-lock-hint">Off by default. When enabled, requests the browser screen wake lock only while a Terminal is mounted and visible. Status: {wakeLockStatus}.</p>
+    <p class="hint" id="wake-lock-hint">{$i18n('settings.wakelock_hint', { status: wakeLockStatus })}</p>
     <AppSwitch
       checked={$speechEnabled}
-      label="Read Responses Aloud"
+      label={$i18n('settings.read_responses_aloud')}
       descriptionId="speech-hint"
       onchange={(value) => setSpeechEnabled(value)}
     />
-    <p class="hint" id="speech-hint">Enabled automatically the first time a connected relay offers a compatible voice; after that, this setting remains under your control. Adds a Speak button next to Copy in the Terminal and Conversation History views. The relay synthesizes each response with its own neural voice and streams the audio here encrypted, so reading continues while the screen is off. Response text never reaches a third-party speech server.</p>
-    <label class="field-label settings-field" for="speech-language">Language</label>
+    <p class="hint" id="speech-hint">{$i18n('settings.speech_hint')}</p>
+    <label class="field-label settings-field" for="speech-language">{$i18n('settings.language')}</label>
     <select
       id="speech-language"
       disabled={!$speechEnabled}
@@ -754,29 +755,29 @@
       onchange={(event) => setSpeechLanguage(event.currentTarget.value)}
     >
       {#each SPEECH_LANGUAGES as language (language.code)}
-        <option value={language.code}>{language.label}</option>
+        <option value={language.code}>{speechLanguageLabel(language.code)}</option>
       {/each}
     </select>
     {#if $speechState === 'error'}
-      <p class="hint error" role="alert">Reading aloud failed. Check the relay's voice below, then try again.</p>
+      <p class="hint error" role="alert">{$i18n('settings.speech_failed')}</p>
     {/if}
     {#if $speechEnabled && relaysWithoutVoice.length}
-      <p class="hint" role="status">No {speechLanguageLabel($speechLanguage)} voice on {relaysWithoutVoice.join(', ')}. Download it below, or install a system speech engine on that computer.</p>
+      <p class="hint" role="status">{$i18n('settings.no_voice_on', { language: speechLanguageLabel($speechLanguage), relays: relaysWithoutVoice.join(', ') })}</p>
     {/if}
     {#if $speechState === 'speaking'}
-      <Button variant="secondary" size="sm" onclick={stopSpeech}>Stop reading</Button>
+      <Button variant="secondary" size="sm" onclick={stopSpeech}>{$i18n('settings.stop_reading')}</Button>
     {/if}
     {#if $speechEnabled}
       {#each speechVoiceRelays as { relay, connection } (relay.id)}
         <div class="relay-list">
-          <p class="hint">Voices on {relay.label}{connection?.speechCacheDir ? `, cached in ${connection.speechCacheDir}` : ''}</p>
+          <p class="hint">{$i18n('settings.voices_on', { label: relay.label })}{connection?.speechCacheDir ? $i18n('settings.cached_in', { dir: connection.speechCacheDir }) : ''}</p>
           {#if connection && !connection.speechEngineInstalled}
-            <p class="hint" role="status">The neural speech engine is not installed on {relay.label} yet. The first download installs it too.</p>
+            <p class="hint" role="status">{$i18n('settings.speech_engine_missing', { label: relay.label })}</p>
           {/if}
           {#each SPEECH_LANGUAGES as language (language.code)}
             {@const voice = speechVoiceFor(connection, language.code)}
             {@const busy = speechVoiceBusy.includes(speechVoiceKey(relay.id, language.code))}
-            <article class="relay-row" aria-label={`${language.label} voice on ${relay.label}`}>
+            <article class="relay-row" aria-label={$i18n('settings.voice_on_aria', { language: language.label, label: relay.label })}>
               <div class="relay-info">
                 <strong>{language.label}</strong>
                 <small>{speechVoiceState(voice)}</small>
@@ -788,18 +789,18 @@
                     size="sm"
                     aria-busy={busy}
                     disabled={busy || isReadOnlyRelay(relay.id)}
-                    aria-label={`Remove the ${language.label} voice on ${relay.label}`}
+                    aria-label={$i18n('settings.remove_voice_aria', { language: language.label, label: relay.label })}
                     onclick={() => changeSpeechVoice(relay.id, language.code, false)}
-                  >{busy ? 'Removing…' : 'Remove'}</Button>
+                  >{busy ? $i18n('common.removing') : $i18n('common.remove')}</Button>
                 {:else}
                   <Button
                     variant="secondary"
                     size="sm"
                     aria-busy={busy}
                     disabled={busy || isReadOnlyRelay(relay.id)}
-                    aria-label={`Download the ${language.label} voice on ${relay.label}`}
+                    aria-label={$i18n('settings.download_voice_aria', { language: language.label, label: relay.label })}
                     onclick={() => changeSpeechVoice(relay.id, language.code, true)}
-                  >{busy ? 'Downloading…' : 'Download'}</Button>
+                  >{busy ? $i18n('common.downloading') : $i18n('common.download')}</Button>
                 {/if}
               </div>
             </article>
@@ -821,72 +822,72 @@
   />
 
   <Card>
-    <h3>Security</h3>
-    <AppSwitch checked={deviceLock} disabled={$securityState.busy} label="Require Fingerprint / Device Unlock" onchange={changeDeviceLock} />
-    <p class="hint">{deviceVerificationSupported() ? $securityState.hint : 'Device verification needs HTTPS and WebAuthn support.'}</p>
+    <h3>{$i18n('settings.security')}</h3>
+    <AppSwitch checked={deviceLock} disabled={$securityState.busy} label={$i18n('settings.require_device_unlock')} onchange={changeDeviceLock} />
+    <p class="hint">{deviceVerificationSupported() ? $securityState.hint || $i18n('security.hint_default') : $i18n('settings.webauthn_unsupported')}</p>
   </Card>
 
   <Card>
-    <h3>Status</h3>
+    <h3>{$i18n('settings.status')}</h3>
     <p>
       <StatusMark {...connectionMarks[degradedCount ? 'degraded' : loading ? 'loading' : connectedCount ? 'connected' : 'disconnected']} />
-      {connectedCount}/{$relays.length} relays connected · {$agents.length} agents{#if loading} · Connecting or loading inventory{/if}
+      {$i18n('settings.status_line', { connected: connectedCount, total: $relays.length, agents: $agents.length })}{#if loading}{$i18n('settings.status_loading_suffix')}{/if}
     </p>
-    {#if degradedCount}<p class="warning" role="status">{degradedCount} connected {degradedCount === 1 ? 'relay has' : 'relays have'} unavailable agent inventory.</p>{/if}
+    {#if degradedCount}<p class="warning" role="status">{$i18n(degradedCount === 1 ? 'settings.degraded_one' : 'settings.degraded_many', { count: degradedCount })}</p>{/if}
   </Card>
 
   <Card>
-    <h3>Updates{#if settingsUpdateLabel($connections, $appUpdateStatus.state) !== 'Settings'} · Update notice{/if}</h3>
-    <p>Phone app version {APP_VERSION}</p>
+    <h3>{$i18n('settings.updates')}{#if settingsUpdateLabel($connections, $appUpdateStatus.state) !== $i18n('settings.title')} · {$i18n('settings.update_notice')}{/if}</h3>
+    <p>{$i18n('settings.phone_app_version', { version: APP_VERSION })}</p>
     <div class="app-update-status" aria-busy={appUpdateChecking}>
       <div class:app-update-status-hidden={appUpdateChecking} aria-hidden={appUpdateChecking}>
         {#if appUpdateForLayout.state === 'reload-ready'}
-          <p class="warning" role="status">Version {appUpdateForLayout.deployedVersion} is deployed to this app origin and ready to load.</p>
+          <p class="warning" role="status">{$i18n('settings.reload_ready', { version: appUpdateForLayout.deployedVersion })}</p>
         {:else if appUpdateForLayout.state === 'deployment-required'}
           <p class="warning" role="status">
-            Version {appUpdateForLayout.upstreamVersion} is released, but this app origin still serves {appUpdateForLayout.deployedVersion}.
+            {$i18n('settings.deployment_required', { version: appUpdateForLayout.upstreamVersion, deployed: appUpdateForLayout.deployedVersion })}
           </p>
           {#if appDeploymentOwner}
             {#if appDeploymentOwner.connection && relayUpdateRunning(appDeploymentOwner.connection.update.state)}
-              <p class="hint" role="status">Publishing v{appUpdateForLayout.upstreamVersion} and waiting for this app origin to update. This can take up to two minutes; the relay remains online.</p>
+              <p class="hint" role="status">{$i18n('settings.publishing_wait', { version: appUpdateForLayout.upstreamVersion })}</p>
             {:else if ['scheduled', 'deploying'].includes(appDeploymentOwner.connection?.appDeploy.state || '')}
-              <p class="hint" role="status">Publishing v{appUpdateForLayout.upstreamVersion} from {appDeploymentOwner.relay.label} and waiting for this app origin to update. This can take up to two minutes.</p>
+              <p class="hint" role="status">{$i18n('settings.publishing_from_wait', { version: appUpdateForLayout.upstreamVersion, relay: appDeploymentOwner.relay.label })}</p>
             {:else if appDeploymentOwner.connection?.appDeploy.state === 'failed'}
-              <p class="warning" role="status">Deployment failed: {appDeploymentOwner.connection.appDeploy.error}</p>
+              <p class="warning" role="status">{$i18n('settings.deployment_failed', { error: appDeploymentOwner.connection.appDeploy.error })}</p>
             {:else if appDeploymentOwner.connection?.releaseVersion !== appUpdateForLayout.upstreamVersion}
               {#if appDeploymentOwner.connection && relayNeedsManualBootstrap(appDeploymentOwner.connection)}
-                <p class="warning" role="status">{appDeploymentOwner.relay.label} needs the one-time Terminal bootstrap shown in Update Help before it can deploy this app version.</p>
+                <p class="warning" role="status">{$i18n('settings.needs_bootstrap', { relay: appDeploymentOwner.relay.label })}</p>
               {:else if ownerReady}
-                <p class="hint">{appDeploymentOwner.relay.label} can deploy the app and update to {appUpdateForLayout.upstreamVersion} in one safe step.</p>
+                <p class="hint">{$i18n('settings.owner_can_deploy', { relay: appDeploymentOwner.relay.label, version: appUpdateForLayout.upstreamVersion })}</p>
               {:else}
-                <p class="hint">No installable v{appUpdateForLayout.upstreamVersion} relay update is available from {appDeploymentOwner.relay.label} yet.</p>
+                <p class="hint">{$i18n('settings.no_installable', { version: appUpdateForLayout.upstreamVersion, relay: appDeploymentOwner.relay.label })}</p>
               {/if}
             {:else}
-              <p class="hint">{appDeploymentOwner.relay.label} is authorized to deploy this app origin.</p>
+              <p class="hint">{$i18n('settings.owner_authorized', { relay: appDeploymentOwner.relay.label })}</p>
             {/if}
           {:else}
-            <p class="hint">This is a separately hosted app. Configure one relay as its deployment owner:</p>
+            <p class="hint">{$i18n('settings.separate_app_owner')}</p>
             <pre class="update-command"><code>{APP_DEPLOY_SETUP_COMMAND}</code></pre>
           {/if}
         {:else if appUpdateForLayout.state === 'checking'}
-          <p class="hint" role="status">Checking this app origin and the upstream release…</p>
+          <p class="hint" role="status">{$i18n('settings.checking_app_updates')}</p>
         {:else if appUpdateForLayout.state === 'failed'}
-          <p class="hint" role="status">Could not verify app updates: {appUpdateForLayout.error}</p>
+          <p class="hint" role="status">{$i18n('settings.verify_failed', { error: appUpdateForLayout.error })}</p>
         {:else}
-          <p class="hint" role="status">Phone app is current at v{appUpdateForLayout.upstreamVersion || APP_VERSION}.</p>
+          <p class="hint" role="status">{$i18n('settings.app_current', { version: appUpdateForLayout.upstreamVersion || APP_VERSION })}</p>
           {#if relayUpdateCount}
-            <p class="warning" role="status">{relayUpdateCount} {relayUpdateCount === 1 ? 'relay update is' : 'relay updates are'} available.</p>
+            <p class="warning" role="status">{$i18n(relayUpdateCount === 1 ? 'settings.relay_update_available_one' : 'settings.relay_update_available_many', { count: relayUpdateCount })}</p>
           {/if}
           {#if blockedRelayUpdateCount}
-            <p class="warning" role="status">{blockedRelayUpdateCount} {blockedRelayUpdateCount === 1 ? 'relay update needs' : 'relay updates need'} attention.</p>
+            <p class="warning" role="status">{$i18n(blockedRelayUpdateCount === 1 ? 'settings.relay_update_blocked_one' : 'settings.relay_update_blocked_many', { count: blockedRelayUpdateCount })}</p>
           {/if}
           {#if manualRelayUpdateCount}
-            <p class="warning" role="status">{manualRelayUpdateCount} {manualRelayUpdateCount === 1 ? 'relay requires' : 'relays require'} a one-time manual update.</p>
+            <p class="warning" role="status">{$i18n(manualRelayUpdateCount === 1 ? 'settings.relay_update_manual_one' : 'settings.relay_update_manual_many', { count: manualRelayUpdateCount })}</p>
           {/if}
         {/if}
       </div>
       {#if appUpdateChecking}
-        <p class="hint app-update-status-checking" role="status">Checking this app origin and the upstream release…</p>
+        <p class="hint app-update-status-checking" role="status">{$i18n('settings.checking_app_updates')}</p>
       {/if}
     </div>
     <div class="form-actions">
@@ -896,14 +897,14 @@
         aria-busy={appUpdateChecking}
         disabled={appUpdateChecking}
         onclick={checkAppAndRelays}
-      >Check for Updates</Button>
+      >{$i18n('settings.check_updates')}</Button>
       {#if updatePending}
         <Button disabled={!safeUpdate || Boolean(busyRelayId)} onclick={requestSafeUpdate}>
           {updateActionLabel(safeUpdate)}
         </Button>
       {/if}
     </div>
-    <p class="hint">Relay-hosted apps update with their relay. A separately hosted Pages app can be deployed only by its configured owner relay.</p>
+    <p class="hint">{$i18n('settings.update_deployment_hint')}</p>
   </Card>
 </main>
 
@@ -911,51 +912,51 @@
   id="update-herdr-dialog"
   bind:open={updateOpen}
   title={updateActionLabel(pendingUpdateAction)}
-  description={pendingUpdateAction?.description || 'No safe update path is currently available.'}
+  description={pendingUpdateAction?.description || $i18n('settings.no_safe_path')}
 >
-  <p class="hint">Herdr selects the safe order automatically: publish the phone app first when required, then update each relay one at a time while preserving running agents.</p>
+  <p class="hint">{$i18n('settings.safe_update_hint')}</p>
   {#if pendingReloadRisk}<p class="warning" role="alert">{reloadRiskMessage(pendingReloadRisk)}</p>{/if}
   <div class="dialog-actions">
     <Button disabled={!pendingUpdateAction || Boolean(busyRelayId)} onclick={startSafeUpdate}>
-      {pendingUpdateAction?.kind !== 'reload_app' ? 'Start Update' : pendingReloadRisk ? 'Load Update Anyway' : 'Load Update'}
+      {pendingUpdateAction?.kind !== 'reload_app' ? $i18n('settings.start_update') : pendingReloadRisk ? $i18n('settings.load_update_anyway') : $i18n('settings.load_update')}
     </Button>
-    <Button variant="ghost" onclick={() => { updateOpen = false; pendingUpdateAction = null; }}>Cancel</Button>
+    <Button variant="ghost" onclick={() => { updateOpen = false; pendingUpdateAction = null; }}>{$i18n('common.cancel')}</Button>
   </div>
 </AppDialog>
 
 <AppDialog
   id="manual-relay-update-dialog"
   bind:open={manualOpen}
-  title={manualRow ? `Update ${manualRow.relay.label}` : 'Update Relay'}
-  description="This relay needs a one-time Terminal update before phone-driven updates can continue."
+  title={manualRow ? $i18n('settings.update_relay_title', { label: manualRow.relay.label }) : $i18n('settings.update_relay_fallback')}
+  description={$i18n('settings.manual_update_desc')}
 >
-  <p>On the computer running this relay, open Terminal and run:</p>
+  <p>{$i18n('settings.manual_update_intro')}</p>
   <pre class="update-command"><code>{MANAGED_UPDATE_COMMAND}</code></pre>
-  <p class="hint">This updates the Marketplace plugin, preserves the configuration used by an existing stable service, and restarts the relay.</p>
+  <p class="hint">{$i18n('settings.manual_update_effect')}</p>
   <div class="dialog-actions">
-    <Button onclick={() => copyUpdateCommand(MANAGED_UPDATE_COMMAND, 'Marketplace')}>Copy Command</Button>
-    <Button variant="ghost" onclick={() => { manualOpen = false; }}>Close</Button>
+    <Button onclick={() => copyUpdateCommand(MANAGED_UPDATE_COMMAND, $i18n('settings.installation_marketplace'))}>{$i18n('settings.copy_command')}</Button>
+    <Button variant="ghost" onclick={() => { manualOpen = false; }}>{$i18n('common.close')}</Button>
   </div>
   <details class="checkout-update">
-    <summary>Prefer to keep using a source checkout?</summary>
-    <p class="hint">Run this from the checkout directory:</p>
+    <summary>{$i18n('settings.prefer_checkout')}</summary>
+    <p class="hint">{$i18n('settings.checkout_intro')}</p>
     <pre class="update-command"><code>{CHECKOUT_UPDATE_COMMAND}</code></pre>
-    <Button variant="secondary" size="sm" onclick={() => copyUpdateCommand(CHECKOUT_UPDATE_COMMAND, 'Source checkout')}>Copy Checkout Command</Button>
+    <Button variant="secondary" size="sm" onclick={() => copyUpdateCommand(CHECKOUT_UPDATE_COMMAND, $i18n('settings.installation_checkout'))}>{$i18n('settings.copy_checkout_command')}</Button>
   </details>
 </AppDialog>
 
 <AppDialog
   id="remove-relay-dialog"
   bind:open={removalOpen}
-  title={removalRow ? `Remove ${removalRow.relay.label}?` : 'Remove Relay?'}
-  description="This removes the saved relay connection and its push subscription from this phone."
+  title={removalRow ? $i18n('settings.remove_relay_title', { label: removalRow.relay.label }) : $i18n('settings.remove_relay_fallback')}
+  description={$i18n('settings.remove_relay_desc')}
 >
   {#if removalRow}
     <p class="hint">{removalRow.relay.url}</p>
   {/if}
-  <p>Agents on the computer keep running. You will need its setup link or connection details to add it again.</p>
+  <p>{$i18n('settings.remove_relay_effect')}</p>
   <div class="dialog-actions">
-    <Button variant="danger" disabled={!removalRow} onclick={confirmRelayRemoval}>Remove Relay</Button>
-    <Button variant="ghost" onclick={() => { removalOpen = false; }}>Cancel</Button>
+    <Button variant="danger" disabled={!removalRow} onclick={confirmRelayRemoval}>{$i18n('settings.remove_relay')}</Button>
+    <Button variant="ghost" onclick={() => { removalOpen = false; }}>{$i18n('common.cancel')}</Button>
   </div>
 </AppDialog>

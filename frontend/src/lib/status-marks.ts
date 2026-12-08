@@ -1,4 +1,5 @@
 import type { RelayConnectionView } from './types';
+import { t } from './i18n';
 
 export type StatusAppearance = {
   shape: 'square' | 'triangle' | 'chevron' | 'check' | 'ring' | 'dash';
@@ -14,16 +15,16 @@ export const connectionMarks = {
 
 export function relayStatusMark(connection?: RelayConnectionView | null) {
   if (connection?.status === 'connecting') {
-    return { ...connectionMarks.loading, label: 'connecting' };
+    return { ...connectionMarks.loading, label: t('conn.connecting') };
   }
   if (connection?.status !== 'connected') {
-    return { ...connectionMarks.disconnected, label: 'disconnected' };
+    return { ...connectionMarks.disconnected, label: t('conn.disconnected') };
   }
   if (connection.inventory.state === 'starting') {
-    return { ...connectionMarks.loading, label: 'connected; agent inventory loading' };
+    return { ...connectionMarks.loading, label: t('conn.inventory_loading') };
   }
   if (connection.inventory.state === 'error') {
-    return { ...connectionMarks.degraded, label: 'connected; agent inventory unavailable' };
+    return { ...connectionMarks.degraded, label: t('conn.inventory_unavailable') };
   }
-  return { ...connectionMarks.connected, label: 'connected' };
+  return { ...connectionMarks.connected, label: t('conn.connected') };
 }

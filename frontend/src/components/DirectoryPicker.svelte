@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import Button from '$components/ui/Button.svelte';
   import type { RelayConnectionView } from '$lib/types';
 
@@ -30,7 +31,7 @@
     <Button
       size="icon"
       variant="secondary"
-      aria-label="Open parent directory"
+      aria-label={$i18n('directory.open_parent')}
       disabled={!connection?.directoryBrowser?.parent}
       onclick={() => connection?.directoryBrowser?.parent && onselect(connection.directoryBrowser.parent)}
     >↑</Button>
@@ -46,16 +47,16 @@
     </button>
   </div>
   {#if open}
-    <div id={listId} class="directory-list" aria-label="Subdirectories">
+    <div id={listId} class="directory-list" aria-label={$i18n('directory.subdirectories')}>
       {#if notice}
         <p>{notice}</p>
       {:else if connection?.directoryLoading}
-        <p>Loading folders…</p>
+        <p>{$i18n('directory.loading')}</p>
       {:else if connection?.directoryError}
         <p role="alert">{connection.directoryError}</p>
       {:else}
         {#if connection?.directoryBrowser?.parent}
-          <button type="button" onclick={() => onselect(connection.directoryBrowser?.parent || '')}>↰ Parent folder</button>
+          <button type="button" onclick={() => onselect(connection.directoryBrowser?.parent || '')}>{$i18n('directory.parent')}</button>
         {/if}
         {#each connection?.directoryBrowser?.directories || [] as directory (directory.path)}
           <button type="button" onclick={() => onselect(directory.path)}>📁 {directory.name}</button>

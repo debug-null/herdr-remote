@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { get, writable } from 'svelte/store';
 import { base64UrlDecode, base64UrlEncode } from './base64url';
 import { clearConversationPreviews } from './conversation-cache-control';
@@ -18,7 +19,7 @@ export const securityState = writable<SecurityState>({
   busy: false,
   reason: 'open',
   status: '',
-  hint: "Uses this browser's platform authenticator. Requires HTTPS.",
+  hint: '',
 });
 
 
@@ -186,7 +187,7 @@ export async function setDeviceVerificationRequired(required: boolean): Promise<
       busy: false,
       reason: 'open',
       status: '',
-      hint: "Uses this browser's platform authenticator. Requires HTTPS.",
+      hint: '',
     });
     return true;
   }
@@ -195,32 +196,32 @@ export async function setDeviceVerificationRequired(required: boolean): Promise<
 
 export async function enrollDeviceVerification(): Promise<boolean> {
   if (!deviceVerificationSupported()) {
-    securityState.update((state) => ({ ...state, hint: 'Device verification needs HTTPS and WebAuthn support.' }));
+    securityState.update((state) => ({ ...state, hint: t('settings.webauthn_unsupported') }));
     return false;
   }
-  securityState.update((state) => ({ ...state, busy: true, hint: 'Creating a device verification credential...' }));
+  securityState.update((state) => ({ ...state, busy: true, hint: t('security.creating') }));
   try {
     const credential = await navigator.credentials.create({
       publicKey: {
         challenge: randomBytes(32),
         rp: { name: 'Herdr Mobile Relay' },
-        user: { id: randomBytes(16), name: 'local-device', displayName: 'This device' },
+        user: { id: randomBytes(16), name: 'local-device', displayName: t('security.this_device') },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
         timeout: 60_000,
         attestation: 'none',
       },
     }) as PublicKeyCredential | null;
-    if (!credential?.rawId) throw new Error('No credential returned');
+    if (!credential?.rawId) throw new Error(t('security.no_credential'));
     localStorage.setItem(DEVICE_CREDENTIAL_KEY, base64UrlEncode(credential.rawId));
     localStorage.setItem(DEVICE_LOCK_KEY, 'true');
-    securityState.update((state) => ({ ...state, busy: false, hint: 'Device verification is enabled.' }));
+    securityState.update((state) => ({ ...state, busy: false, hint: t('security.enabled') }));
     return true;
   } catch {
     localStorage.removeItem(DEVICE_LOCK_KEY);
     localStorage.removeItem(DEVICE_CREDENTIAL_KEY);
     clearConversationPreviews();
-    securityState.update((state) => ({ ...state, busy: false, hint: 'Device verification was cancelled or failed.' }));
+    securityState.update((state) => ({ ...state, busy: false, hint: t('security.cancelled') }));
     return false;
   }
 }
@@ -242,18 +243,18 @@ export async function unlockWithDevice(reason: 'open' | 'resume' = 'open'): Prom
       ...state,
       locked: true,
       reason,
-      status: 'Device verification needs HTTPS and WebAuthn support.',
+      status: t('settings.webauthn_unsupported'),
     }));
     return false;
   }
   if (unlockInProgress) return false;
   const credentialId = localStorage.getItem(DEVICE_CREDENTIAL_KEY);
   if (!credentialId) {
-    securityState.update((state) => ({ ...state, locked: true, reason, status: 'No device credential is enrolled.' }));
+    securityState.update((state) => ({ ...state, locked: true, reason, status: t('security.no_credential') }));
     return false;
   }
   unlockInProgress = true;
-  securityState.update((state) => ({ ...state, locked: true, busy: true, reason, status: 'Waiting for device verification...' }));
+  securityState.update((state) => ({ ...state, locked: true, busy: true, reason, status: t('security.waiting') }));
   try {
     const assertion = await navigator.credentials.get({
       publicKey: {
@@ -263,7 +264,7 @@ export async function unlockWithDevice(reason: 'open' | 'resume' = 'open'): Prom
         timeout: 60_000,
       },
     });
-    if (!assertion) throw new Error('No assertion returned');
+    if (!assertion) throw new Error(t('security.no_assertion'));
     securityState.update((state) => ({ ...state, locked: false, busy: false, status: '' }));
     resumeAfterUnlock(reason);
     return true;
@@ -272,7 +273,7 @@ export async function unlockWithDevice(reason: 'open' | 'resume' = 'open'): Prom
       ...state,
       locked: true,
       busy: false,
-      status: 'Verification failed. Tap Unlock to try again.',
+      status: t('security.failed'),
     }));
     return false;
   } finally {

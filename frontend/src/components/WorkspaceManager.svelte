@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { pathBase } from '$lib/paths';
   import { createReorderHold } from '$lib/reorder-hold';
   import { createReorderDrag, measureReorderSlots } from '$lib/reorder-drag.svelte';
@@ -424,7 +425,7 @@
           candidate.workspace.relay_id === action.workspace.relay_id
           && candidate.workspaceIds.includes(action.workspace.workspace_id));
         if (!tree || tree.workspaceIds.length < 2) {
-          setStatus('Workspace group inventory is stale. Refresh and try again.', true);
+          setStatus($i18n('workspace.stale_inventory'), true);
           cancelConfirm();
           return;
         }
@@ -433,13 +434,13 @@
           return;
         }
         beginGroupConfirm(tree);
-        setStatus('Review the workspace group before closing it.');
+        setStatus($i18n('workspace.review_before_close'));
         return;
       }
       if (action.kind === 'close_group' && (
         code === 'workspace_group_changed' || code === 'workspace_group_consent_invalid'
       )) {
-        setStatus('Workspace group changed. Review the current group before closing it.', true);
+        setStatus($i18n('workspace.group_changed'), true);
         cancelConfirm();
         return;
       }
@@ -566,16 +567,16 @@
   <article class:nested-workspace={nested} class="workspace-management-card">
     {#if renamingId === workspace.workspace_id}
       <form class="form-stack" onsubmit={(event) => renameWorkspace(event, workspace)}>
-        <label for={`workspace-rename-${workspace.workspace_id}`}>Workspace label</label>
+        <label for={`workspace-rename-${workspace.workspace_id}`}>{$i18n('workspace.label')}</label>
         <input bind:this={renameInput} id={`workspace-rename-${workspace.workspace_id}`} bind:value={renameLabel} maxlength="128" required autocomplete="off" />
         <div class="button-row">
-          <Button type="submit" disabled={busy || isReadOnly(workspace.relay_id) || !renameLabel.trim()}>Save</Button>
-          <Button variant="ghost" disabled={busy} onclick={finishRename}>Cancel</Button>
+          <Button type="submit" disabled={busy || isReadOnly(workspace.relay_id) || !renameLabel.trim()}>{$i18n('common.save')}</Button>
+          <Button variant="ghost" disabled={busy} onclick={finishRename}>{$i18n('common.cancel')}</Button>
         </div>
       </form>
     {:else}
       {@const checkoutPath = workspace.cwd || workspace.worktree?.checkout_path || ''}
-      {@const shownPath = nested ? informativePath(checkoutPath, workspace.label) : checkoutPath || 'Working directory unavailable'}
+      {@const shownPath = nested ? informativePath(checkoutPath, workspace.label) : checkoutPath || $i18n('workspace.cwd_unavailable')}
       {@const provenance = workspaceProvenance(workspace, nested)}
       <header>
         <span>
@@ -589,7 +590,7 @@
             disabled={isReadOnly(workspace.relay_id)}
             aria-label={`Reorder ${workspace.label}`}
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-            title="Hold and drag to reorder; Alt+arrow keys also work."
+            title={$i18n('workspace.reorder_hint')}
             onkeydown={(event) => handleWorkspaceOrderKey(event, tree)}
           >⠿</button>
         {/if}
@@ -603,30 +604,30 @@
         <p class="workspace-management-meta">{provenance}</p>
       {/if}
       <div class="workspace-management-actions">
-        <Button size="sm" disabled={busy || isReadOnly(workspace.relay_id) || !(workspace.cwd || workspace.worktree?.checkout_path)} onclick={() => startAgent(workspace)}>Start Agent</Button>
+        <Button size="sm" disabled={busy || isReadOnly(workspace.relay_id) || !(workspace.cwd || workspace.worktree?.checkout_path)} onclick={() => startAgent(workspace)}>{$i18n('launch.start_agent')}</Button>
         {#if workspaceRenameAvailable}
-          <Button size="sm" variant="secondary" disabled={busy || isReadOnly(workspace.relay_id)} onclick={(event) => beginRename(workspace, event.currentTarget)}>Rename</Button>
+          <Button size="sm" variant="secondary" disabled={busy || isReadOnly(workspace.relay_id)} onclick={(event) => beginRename(workspace, event.currentTarget)}>{$i18n('common.rename')}</Button>
         {/if}
         {#if workspaceManagementAvailable && !workspace.worktree?.is_linked_worktree}
           <Button
             size="sm"
             variant="secondary"
             disabled={busy || !worktreeManagementAvailable}
-            title={worktreeManagementAvailable ? undefined : 'This relay does not support worktree management'}
+            title={worktreeManagementAvailable ? undefined : $i18n('workspace.no_worktree_support')}
             onclick={() => showWorktrees(workspace)}
-          >Worktrees</Button>
+          >{$i18n('workspace.worktrees')}</Button>
         {/if}
         {#if workspaceManagementAvailable}
-          <Button size="sm" variant="danger" disabled={busy || isReadOnly(workspace.relay_id)} onclick={() => beginConfirm('close', workspace)}>Close</Button>
+          <Button size="sm" variant="danger" disabled={busy || isReadOnly(workspace.relay_id)} onclick={() => beginConfirm('close', workspace)}>{$i18n('common.close')}</Button>
         {/if}
         {#if workspaceManagementAvailable && workspace.worktree?.is_linked_worktree}
           <Button
             size="sm"
             variant="danger"
             disabled={busy || isReadOnly(workspace.relay_id) || !worktreeManagementAvailable}
-            title={worktreeManagementAvailable ? undefined : 'This relay does not support worktree management'}
+            title={worktreeManagementAvailable ? undefined : $i18n('workspace.no_worktree_support')}
             onclick={() => beginConfirm('remove', workspace)}
-          >Remove Worktree</Button>
+          >{$i18n('workspace.remove_worktree')}</Button>
         {/if}
       </div>
     {/if}
@@ -636,16 +637,16 @@
 <main class="page workspace-manager-page" aria-labelledby="workspace-manager-title">
   <div class="workspace-manager-heading">
     <div>
-      <h2 id="workspace-manager-title">Workspaces</h2>
-      <p>Manage Herdr workspaces and their Git worktrees without changing desktop focus.</p>
+      <h2 id="workspace-manager-title">{$i18n('workspace.title')}</h2>
+      <p>{$i18n('workspace.manage_hint')}</p>
     </div>
   </div>
 
   <Card>
     <div class="form-stack">
-      <label for="workspace-relay">Computer</label>
+      <label for="workspace-relay">{$i18n('workspace.computer')}</label>
       <select id="workspace-relay" value={relayId} onchange={(event) => selectWorkspaceRelay(event.currentTarget.value)}>
-        {#if !readyRelays.length}<option value="">No compatible relays</option>{/if}
+        {#if !readyRelays.length}<option value="">{$i18n('workspace.no_compatible_relays')}</option>{/if}
         {#each readyRelays as relay (relay.id)}<option value={relay.id}>{relay.label}</option>{/each}
       </select>
     </div>
@@ -657,13 +658,13 @@
       class="workspace-create-button"
       disabled={!relayId || isReadOnly(relayId) || busy}
       onclick={openCreateWorkspace}
-    >Create Workspace</Button>
+    >{$i18n('workspace.create')}</Button>
   </Card>
   {/if}
 
-  <section class="workspace-management-list" aria-label="Herdr workspaces">
+  <section class="workspace-management-list" aria-label={$i18n('workspace.herdr_workspaces')}>
     {#if relayId && !relayWorkspaces.length}
-      <p class="empty-state">No workspaces are open on this computer.</p>
+      <p class="empty-state">{$i18n('workspace.none_open')}</p>
     {/if}
     {#each displayWorkspaceTrees as tree (tree.workspace.workspace_id)}
       <div
@@ -695,11 +696,11 @@
 <AppDialog
   id="workspace-create-dialog"
   bind:open={createOpen}
-  title="Create Workspace"
-  description="Create an empty Herdr workspace with its initial tab. Start an agent later to add a second tab."
+  title={$i18n('workspace.create')}
+  description={$i18n('workspace.create_desc')}
 >
   <form class="form-stack" onsubmit={createWorkspace}>
-    <span id="workspace-cwd-label" class="field-label">Working Directory</span>
+    <span id="workspace-cwd-label" class="field-label">{$i18n('launch.working_directory')}</span>
     <DirectoryPicker
       labelId="workspace-cwd-label"
       {connection}
@@ -708,11 +709,11 @@
       bind:open={directoryOpen}
       onselect={directoryLoader.load}
     />
-    <label for="workspace-label">Label</label>
+    <label for="workspace-label">{$i18n('workspace.field_label')}</label>
     <input id="workspace-label" bind:value={label} maxlength="128" required autocomplete="off" />
     <div class="button-row">
-      <Button variant="ghost" disabled={busy} onclick={closeCreateWorkspace}>Cancel</Button>
-      <Button type="submit" disabled={busy || !relayId || isReadOnly(relayId) || !cwd || !label.trim()}>Confirm</Button>
+      <Button variant="ghost" disabled={busy} onclick={closeCreateWorkspace}>{$i18n('common.cancel')}</Button>
+      <Button type="submit" disabled={busy || !relayId || isReadOnly(relayId) || !cwd || !label.trim()}>{$i18n('common.confirm')}</Button>
     </div>
   </form>
 </AppDialog>
@@ -721,10 +722,10 @@
   id="worktree-manager-dialog"
   bind:open={worktreeOpen}
   title={worktreeWorkspace ? `${worktreeWorkspace.label} Worktrees` : 'Worktrees'}
-  description={worktreeListing?.source.repo_root || worktreeWorkspace?.cwd || 'List, open, or create Git worktrees.'}
+  description={worktreeListing?.source.repo_root || worktreeWorkspace?.cwd || $i18n('workspace.worktree_hint')}
 >
   {#if worktreeLoading}
-    <p role="status">Loading worktrees…</p>
+    <p role="status">{$i18n('workspace.loading_worktrees')}</p>
   {:else if worktreeError}
     <p class="error" role="alert">{worktreeError}</p>
   {:else if worktreeListing && worktreeWorkspace}
@@ -736,26 +737,26 @@
             <small>{worktree.path}</small>
           </span>
           {#if worktree.open_workspace_id}
-            <span class="worktree-state">Open</span>
+            <span class="worktree-state">{$i18n('workspace.open')}</span>
           {:else if worktree.is_bare || worktree.is_prunable}
-            <span class="worktree-state">Unavailable</span>
+            <span class="worktree-state">{$i18n('workspace.unavailable')}</span>
           {:else}
-            <Button size="sm" variant="secondary" disabled={busy || isReadOnly(worktreeWorkspace.relay_id)} onclick={() => openWorktree(worktree.path, worktree.branch || worktree.label)}>Open</Button>
+            <Button size="sm" variant="secondary" disabled={busy || isReadOnly(worktreeWorkspace.relay_id)} onclick={() => openWorktree(worktree.path, worktree.branch || worktree.label)}>{$i18n('workspace.open')}</Button>
           {/if}
         </article>
       {/each}
     </div>
     <form class="form-stack worktree-create-form" onsubmit={createWorktree}>
-      <h4>Create Worktree</h4>
-      <label for="worktree-branch">Branch</label>
+      <h4>{$i18n('workspace.create_worktree')}</h4>
+      <label for="worktree-branch">{$i18n('workspace.branch')}</label>
       <input id="worktree-branch" bind:value={branch} maxlength="512" required autocomplete="off" placeholder="fix/issue-14" />
-      <label for="worktree-base">Base ref <span class="optional">(optional, defaults to HEAD)</span></label>
+      <label for="worktree-base">{$i18n('workspace.base_ref')} <span class="optional">{$i18n('workspace.optional_head')}</span></label>
       <input id="worktree-base" bind:value={base} maxlength="512" autocomplete="off" placeholder="main" />
-      <label for="worktree-label">Workspace label <span class="optional">(optional)</span></label>
+      <label for="worktree-label">{$i18n('workspace.label')} <span class="optional">{$i18n('launch.optional')}</span></label>
       <input id="worktree-label" bind:value={worktreeLabel} maxlength="128" autocomplete="off" />
       <div class="button-row">
-        <Button variant="ghost" disabled={busy} onclick={closeWorktrees}>Cancel</Button>
-        <Button type="submit" disabled={busy || !worktreeWorkspace || isReadOnly(worktreeWorkspace.relay_id) || !branch.trim()}>Confirm</Button>
+        <Button variant="ghost" disabled={busy} onclick={closeWorktrees}>{$i18n('common.cancel')}</Button>
+        <Button type="submit" disabled={busy || !worktreeWorkspace || isReadOnly(worktreeWorkspace.relay_id) || !branch.trim()}>{$i18n('common.confirm')}</Button>
       </div>
     </form>
   {/if}
@@ -770,15 +771,15 @@
       ? confirming.force ? `Force remove ${confirming.workspace.label}?` : `Remove ${confirming.workspace.label}?`
       : `Close ${confirming?.workspace.label || 'workspace'}?`}
   description={confirming?.kind === 'close_group'
-    ? 'All running panes in the currently open group will close. Group membership can change until the command runs. Git checkouts and branches are not removed.'
+    ? $i18n('workspace.close_group_warning')
     : confirming?.kind === 'remove'
       ? confirming.force
-        ? 'The checkout has uncommitted changes. Force removal permanently discards those checkout changes; the Git branch is retained.'
-        : 'This closes the Herdr workspace and removes its linked checkout. The Git branch is retained.'
-      : 'Every pane in this workspace will close. Git checkouts are not removed.'}
+        ? $i18n('workspace.force_remove_warning')
+        : $i18n('workspace.remove_checkout_warning')
+      : $i18n('workspace.close_panes_warning')}
 >
   {#if confirming?.kind === 'close_group'}
-    <ul aria-label="Workspaces confirmed for closure">
+    <ul aria-label={$i18n('workspace.close_confirmed')}>
       {#each groupConfirmWorkspaces() as member (member.workspace_id)}
         <li>
           <strong>{member.label}</strong>
@@ -799,6 +800,6 @@
           ? confirming.force ? 'Force Remove' : 'Remove Worktree'
           : 'Close Workspace'}
     </Button>
-    <Button id="workspace-confirm-cancel" variant="ghost" disabled={busy} onclick={cancelConfirm}>Cancel</Button>
+    <Button id="workspace-confirm-cancel" variant="ghost" disabled={busy} onclick={cancelConfirm}>{$i18n('common.cancel')}</Button>
   </div>
 </AppDialog>
